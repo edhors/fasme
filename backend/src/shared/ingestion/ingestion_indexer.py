@@ -1,14 +1,16 @@
-from typing import Any, List
+from typing import List
 
 from langchain_core.documents import Document
+from ingestion_text_chunker import IngestionTextChunker
+from query_encoder import QueryEncoder
 from langchain_core.vectorstores import VectorStore
 
 
 class IngestionIndexer:
     def __init__(
         self,
-        query_encoder: Any,
-        text_chunker: Any,
+        query_encoder: QueryEncoder,
+        text_chunker: IngestionTextChunker,
         vector_store: VectorStore,
     ):
         self._query_encoder = query_encoder
