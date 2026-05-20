@@ -1,8 +1,8 @@
 from typing import List
 
 from langchain_core.documents import Document
-from ingestion_text_chunker import IngestionTextChunker
-from query_encoder import QueryEncoder
+from .ingestion_text_chunker import IngestionTextChunker
+from .query_encoder import QueryEncoder
 from langchain_core.vectorstores import VectorStore
 
 
