@@ -1,3 +1,13 @@
 RESOURCE_TYPE = "document"
+RESOURCE_TYPE_DOCUMENT = "document"
+RESOURCE_TYPE_ROLE = "role"
+RESOURCE_TYPE_CLEARANCE = "clearance"
 SUBJECT_TYPE = "user"
+
 PERMISSION_VIEW = "view"
+
+RELATION_MEMBER = "member"
+RELATION_HIGHER_CLEARANCE = "higher_clearance"
+RELATION_VIEWER_DEPT = "viewer_dept"
+RELATION_VIEWER_PROJECT = "viewer_project"
+RELATION_REQUIRED_CLEARANCE = "required_clearance"
