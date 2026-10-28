@@ -2,7 +2,7 @@ import contextvars
 
 from langchain.tools import tool
 
-from .orchestrator_settings import settings
+from core.config import settings
 
 current_user_id: contextvars.ContextVar[str | None] = contextvars.ContextVar(
     "chat_current_user_id", default=None
@@ -18,7 +18,7 @@ def retrieve_context(
     """Retrieve permission-filtered context from the RAG index for a user query."""
     from authzed.api.v1 import InsecureClient
 
-    from . import orchestrator_wiring as w
+    from core import clients as w
 
     user_id = current_user_id.get()
     if user_id is None:
