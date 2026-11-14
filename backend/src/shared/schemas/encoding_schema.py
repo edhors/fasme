@@ -8,3 +8,4 @@ class EncodeQueryRequest(BaseModel):
 class EncodeQueryResponse(BaseModel):
     embedding: list[float]
     dimensions: int
+    elapsed_ms: float
