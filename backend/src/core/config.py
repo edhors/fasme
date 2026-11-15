@@ -32,6 +32,8 @@ class ChatSettings(BaseSettings):
     default_threshold: float = Field(default=1.5)
     default_top_k: int = Field(default=2, ge=1)
 
+    max_upload_mb: int = Field(default=25, ge=1)
+
     server_host: str = Field(default="0.0.0.0")
     server_port: int = Field(default=8000, ge=1, le=65535)
 

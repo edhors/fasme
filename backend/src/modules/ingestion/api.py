@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 
 from modules.auth.dependencies import get_current_user_id
 from modules.ingestion.dependencies import get_query_encoder
-from shared.ingestion.query_encoder import QueryEncoder
+from modules.ingestion.query_encoder import QueryEncoder
 from shared.schemas.encoding_schema import EncodeQueryRequest, EncodeQueryResponse
 
 router = APIRouter(prefix="/encode", tags=["encoding"])
