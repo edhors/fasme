@@ -2,14 +2,14 @@ from authzed.api.v1 import InsecureClient
 from chromadb import HttpClient
 from langchain_chroma import Chroma
 
-from shared.access_guard.access_guard import AccessGuard
-from shared.ingestion.query_encoder import QueryEncoder
-from shared.ingestion.query_encoder_provider import QueryEncoderProvider
-from user.policy_filter.chunk_fetcher import PolicyFilterChunkFetcher
-from user.policy_filter.policy_filter import PolicyFilter
-from user.vector_search.vector_search import VectorSearch
+from modules.permissions.access_guard import AccessGuard
+from modules.ingestion.query_encoder import QueryEncoder
+from modules.ingestion.query_encoder_provider import QueryEncoderProvider
+from modules.retrieval.chunk_fetcher import PolicyFilterChunkFetcher
+from modules.retrieval.policy_filter import PolicyFilter
+from modules.retrieval.vector_search import VectorSearch
 
-from .orchestrator_settings import settings
+from core.config import settings
 
 chroma_client = HttpClient(host=settings.chroma_ip, port=settings.chroma_port)
 
