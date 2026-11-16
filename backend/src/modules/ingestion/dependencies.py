@@ -1,19 +1,25 @@
 from functools import lru_cache
 
-from shared.ingestion.ingestion_indexer import IngestionIndexer
-from shared.ingestion.ingestion_text_chunker import IngestionTextChunker
-from shared.ingestion.query_encoder import QueryEncoder
-from shared.ingestion.query_encoder_provider import QueryEncoderProvider
+from modules.ingestion.document_loader import DocumentLoader
+from modules.ingestion.ingestion_indexer import IngestionIndexer
+from modules.ingestion.ingestion_text_chunker import IngestionTextChunker
+from modules.ingestion.query_encoder import QueryEncoder
+from modules.ingestion.query_encoder_provider import QueryEncoderProvider
+
+
+@lru_cache
+def get_document_loader() -> DocumentLoader:
+    return DocumentLoader()
 
 
 @lru_cache
 def get_chunker() -> IngestionTextChunker:
-    return IngestionTextChunker()
+    return IngestionTextChunker(loader=get_document_loader())
 
 
 @lru_cache
 def get_indexer() -> IngestionIndexer:
-    from user.orchestrator import orchestrator_wiring as w
+    from core import clients as w
 
     return IngestionIndexer(w.query_encoder, get_chunker(), w.vector_store)
 
@@ -21,7 +27,7 @@ def get_indexer() -> IngestionIndexer:
 @lru_cache
 def get_query_encoder() -> QueryEncoder:
     # Built standalone: encoding must not depend on Chroma being reachable.
-    from user.orchestrator.orchestrator_settings import settings
+    from core.config import settings
 
     provider = QueryEncoderProvider.create_provider(settings.embeddings_provider)
     return QueryEncoder(provider)
