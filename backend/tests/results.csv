@@ -1,0 +1,3 @@
+test,requirements,outcome
+tests/integration/test_spicedb_schema.py::test_lower_clearance_must_not_view_a_higher_clearance_document,FR-12;Sec-2A;Sec-3B,failed
+tests/integration/test_spicedb_schema.py::test_higher_clearance_can_view_a_lower_clearance_document,FR-12;FR-19,failed
