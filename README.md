@@ -1,4 +1,4 @@
-# FASME - Fast Analysis for Small to Medium Companies
+# FASME - Fast Agentic Search for Modern Enterprises
 
 ## Running the backend
 
