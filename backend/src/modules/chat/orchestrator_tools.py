@@ -16,8 +16,6 @@ def retrieve_context(
     top_k: int | None = None,
 ) -> str:
     """Retrieve permission-filtered context from the RAG index for a user query."""
-    from authzed.api.v1 import InsecureClient
-
     from core import clients as w
 
     user_id = current_user_id.get()
@@ -29,8 +27,7 @@ def retrieve_context(
         top_k = settings.default_top_k
     vector = w.query_encoder.embed_query(text=query)
     candidates = w.vector_search.search(vector, threshold=threshold)
-    spice_client = InsecureClient(settings.spicedb_address, settings.spicedb_prefix)
-    allowed_docs = w.access_guard.get_allowed_doc_ids(user_id, candidates, spice_client)
+    allowed_docs = w.access_guard.get_allowed_doc_ids(user_id, candidates, w.spice_client)
     chunk_ids = w.policy_filter.filter(candidates, allowed_docs)
     return w.chunk_fetcher.retrieve_chunks(chunk_ids)
 

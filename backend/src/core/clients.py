@@ -1,4 +1,3 @@
-from authzed.api.v1 import InsecureClient
 from chromadb import HttpClient
 from langchain_chroma import Chroma
 
@@ -10,6 +9,7 @@ from modules.retrieval.policy_filter import PolicyFilter
 from modules.retrieval.vector_search import VectorSearch
 
 from core.config import settings
+from core.spice import build_spice_client
 
 chroma_client = HttpClient(host=settings.chroma_ip, port=settings.chroma_port)
 
@@ -23,7 +23,7 @@ vector_store = Chroma(
 )
 vector_search = VectorSearch(query_encoder, vector_store=vector_store)
 
-spice_client = InsecureClient(settings.spicedb_address, settings.spicedb_prefix)
+spice_client = build_spice_client(settings)
 access_guard = AccessGuard()
 
 policy_filter = PolicyFilter()

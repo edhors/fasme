@@ -10,16 +10,17 @@ from modules.ingestion.dependencies import get_chunker, get_indexer
 from modules.ingestion.ingestion_indexer import IngestionIndexer
 from modules.ingestion.ingestion_text_chunker import IngestionTextChunker
 from tests.fakes import FakeSpice, FakeVectorStore
-from tests.helpers import make_docx, make_pdf
+from tests.helpers import auth_headers, make_docx, make_pdf
 
-USER = {"X-User-Id": "admin1"}
+USER = auth_headers("admin1")
+EMPLOYEE = auth_headers("plain-employee")
 FORM = {"doc_id": "leave", "viewer_dept_role_id": "hr",
         "viewer_project_role_id": "p1", "required_clearance_id": "internal"}
 
 
 @pytest.fixture
 def env():
-    store, spice = FakeVectorStore(), FakeSpice()
+    store, spice = FakeVectorStore(), FakeSpice(admins={"admin1"})
     chunker = IngestionTextChunker(chunk_size=200, chunk_overlap=0)
     indexer = IngestionIndexer(None, chunker, store)
     app = FastAPI()
@@ -145,9 +146,10 @@ def test_failed_permission_write_rolls_back_indexed_chunks(env):
 # ---- list / delete ------------------------------------------------------------
 @pytest.mark.req("UC-5")
 def test_list_returns_documents_with_chunk_counts_sorted(env):
-    client, _, _ = env
+    client, _, spice = env
     upload(client, form={**FORM, "doc_id": "b"})
     upload(client, form={**FORM, "doc_id": "a"})
+    spice.allowed = {"a", "b"}
     body = client.get("/documents", headers=USER).json()
     assert [d["doc_id"] for d in body] == ["a", "b"] and all(d["chunks"] > 0 for d in body)
 
@@ -189,9 +191,7 @@ def test_endpoints_require_a_user(env, method, url):
     assert upload(client, headers={}).status_code == 401
 
 
-# ---- known defects (xfail strict: they flip to a failure when fixed, so remove the marker then)
-@pytest.mark.defect("DEF-6")
-@pytest.mark.xfail(strict=True, reason="DEF-6: whitespace-only role/clearance ids pass API validation (an empty string is correctly 422) and are written to SpiceDB as invalid ids")
+# ---- DEF-6 / DEF-2 / DEF-3 (fixed) and DEF-5 (still xfail strict: flips to a failure when fixed, so remove the marker then)
 @pytest.mark.req("FR-19", "FR-12")
 @pytest.mark.parametrize("field", ["viewer_dept_role_id", "viewer_project_role_id", "required_clearance_id"])
 def test_blank_access_ids_are_rejected(env, field):
@@ -200,39 +200,33 @@ def test_blank_access_ids_are_rejected(env, field):
     assert r.status_code in (400, 422)
 
 
-@pytest.mark.defect("DEF-6")
-@pytest.mark.xfail(strict=True, reason="DEF-6: whitespace-only doc_id returns 201, chunks are stored as default_chunk_N and no permissions are written")
 @pytest.mark.req("FR-14", "FR-16")
 def test_blank_doc_id_is_rejected(env):
     client, _, _ = env
     assert upload(client, form={**FORM, "doc_id": "   "}).status_code in (400, 422)
 
 
-@pytest.mark.defect("DEF-2")
-@pytest.mark.xfail(strict=True, reason="DEF-2: no admin role check; any authenticated user can upload (TODO(auth))")
 @pytest.mark.req("FR-14", "FR-18", "Admin-2A", "Sec-2A")
 def test_non_admin_cannot_upload(env):
-    client, _, _ = env
-    assert upload(client, headers={"X-User-Id": "plain-employee"}).status_code == 403
+    client, store, spice = env
+    assert upload(client, headers=EMPLOYEE).status_code == 403
+    assert store._collection.rows == [] and spice.write_requests == []
 
 
-@pytest.mark.defect("DEF-2")
-@pytest.mark.xfail(strict=True, reason="DEF-2: no admin role check; any authenticated user can delete documents")
 @pytest.mark.req("UC-8", "Admin-2A", "Sec-2A")
 def test_non_admin_cannot_delete(env):
     client, _, _ = env
     upload(client)
-    assert client.delete("/documents/leave", headers={"X-User-Id": "plain-employee"}).status_code == 403
+    assert client.delete("/documents/leave", headers=EMPLOYEE).status_code == 403
+    assert client.get("/documents", headers=USER).status_code == 200
 
 
-@pytest.mark.defect("DEF-3")
-@pytest.mark.xfail(strict=True, reason="DEF-3: GET /documents lists every document id to any user, ignoring SpiceDB view permission")
 @pytest.mark.req("FR-12", "Sec-2A")
 def test_listing_hides_documents_the_user_cannot_view(env):
     client, _, spice = env
     upload(client)
     spice.allowed = set()  # this user may view nothing
-    assert client.get("/documents", headers={"X-User-Id": "bob"}).json() == []
+    assert client.get("/documents", headers=auth_headers("bob")).json() == []
 
 
 @pytest.mark.defect("DEF-5")

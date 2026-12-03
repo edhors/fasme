@@ -40,3 +40,15 @@ def make_docx(text: str) -> bytes:
         z.writestr("[Content_Types].xml", '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>')
         z.writestr("word/document.xml", xml)
     return buf.getvalue()
+
+
+def auth_headers(user_id: str) -> dict[str, str]:
+    """Authorization header with a real signed token for `user_id` (user is created if new)."""
+    from modules.auth.dependencies import get_user_store
+    from modules.auth.security import create_access_token
+
+    store = get_user_store()
+    if store.get_user(user_id) is None:
+        store.create_user(user_id, "correct-horse-battery")
+    token, _ = create_access_token(user_id)
+    return {"Authorization": f"Bearer {token}"}

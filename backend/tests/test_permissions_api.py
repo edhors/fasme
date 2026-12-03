@@ -6,13 +6,14 @@ from fastapi.testclient import TestClient
 from core.dependencies import get_spice_client
 from modules.permissions.api import router
 from tests.fakes import FakeSpice
+from tests.helpers import auth_headers
 
-H = {"X-User-Id": "admin1"}
+H = auth_headers("admin1")
 
 
 @pytest.fixture
 def env():
-    spice = FakeSpice()
+    spice = FakeSpice(admins={"admin1"})
     app = FastAPI()
     app.include_router(router)
     app.dependency_overrides[get_spice_client] = lambda: spice
@@ -66,21 +67,51 @@ def test_repeating_the_same_grant_is_accepted(env):
     assert client.post("/permissions/role-members", headers=H, json=body).status_code == 204
 
 
-@pytest.mark.defect("DEF-2")
-@pytest.mark.xfail(strict=True, reason="DEF-2: any authenticated user can grant roles (TODO(auth): admin only)")
 @pytest.mark.req("FR-19", "Admin-2A", "Sec-2A")
 def test_non_admin_cannot_grant_roles(env):
-    client, _ = env
-    r = client.post("/permissions/role-members", headers={"X-User-Id": "plain-employee"},
+    client, spice = env
+    r = client.post("/permissions/role-members", headers=auth_headers("plain-employee"),
                     json=[{"role_id": "hr", "user_id": "plain-employee"}])
     assert r.status_code == 403
+    assert spice.write_requests == []
 
 
-@pytest.mark.defect("DEF-8")
-@pytest.mark.xfail(strict=True, reason="DEF-8: no revoke endpoint, so FR-19(2)/FR-20 revoke cannot be done through the API")
 @pytest.mark.req("FR-19", "FR-20", "Perm-1B")
 def test_a_revoke_endpoint_exists(env):
-    client, _ = env
+    client, spice = env
     r = client.request("DELETE", "/permissions/role-members", headers=H,
                        json=[{"role_id": "hr", "user_id": "alice"}])
-    assert r.status_code not in (404, 405)
+    assert r.status_code == 204
+    update = spice.write_requests[0].updates[0]
+    assert update.operation == update.Operation.OPERATION_DELETE  # the tuple is removed, not touched
+
+
+@pytest.mark.req("FR-19", "FR-20", "Perm-1B")
+@pytest.mark.parametrize("url,body,tuple_", [
+    ("/permissions/role-members", [{"role_id": "hr", "user_id": "alice"}], "role:hr#member@user:alice"),
+    ("/permissions/clearance-members", [{"clearance_id": "secret", "user_id": "bob"}], "clearance:secret#member@user:bob"),
+    ("/permissions/clearance-hierarchy", [{"higher_clearance_id": "secret", "lower_clearance_id": "internal"}],
+     "clearance:internal#higher_clearance@clearance:secret"),
+])
+def test_every_grant_can_be_revoked(env, url, body, tuple_):
+    client, spice = env
+    assert client.request("DELETE", url, headers=H, json=body).status_code == 204
+    assert spice.written() == [tuple_]
+
+
+@pytest.mark.req("FR-19", "Sec-2A")
+@pytest.mark.parametrize("method", ["POST", "DELETE"])
+@pytest.mark.parametrize("url", ["/permissions/role-members", "/permissions/clearance-members",
+                                 "/permissions/clearance-hierarchy"])
+def test_every_permission_route_is_admin_only(env, method, url):
+    client, spice = env
+    r = client.request(method, url, headers=auth_headers("plain-employee"), json=[])
+    assert r.status_code == 403 and spice.write_requests == []
+
+
+@pytest.mark.req("FR-19", "Sec-2A")
+@pytest.mark.parametrize("value", ["", "   "])
+def test_blank_ids_are_rejected(env, value):
+    client, spice = env
+    r = client.post("/permissions/role-members", headers=H, json=[{"role_id": value, "user_id": "a"}])
+    assert r.status_code == 422 and spice.write_requests == []

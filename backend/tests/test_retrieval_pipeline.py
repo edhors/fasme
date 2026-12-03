@@ -34,6 +34,7 @@ def build(rows, allowed, ranking):
         query_encoder=Encoder(),
         vector_search=VectorSearch(vector_store=store),
         access_guard=AccessGuard(),
+        spice_client=spice,
         policy_filter=PolicyFilter(top_k=2),
         chunk_fetcher=PolicyFilterChunkFetcher(store),
     )
@@ -42,7 +43,6 @@ def build(rows, allowed, ranking):
 
 @pytest.fixture
 def run(monkeypatch):
-    import authzed.api.v1 as authzed_v1
     from modules.chat import orchestrator_tools as ot
 
     def _run(rows, allowed, ranking, user="alice", **kwargs):
@@ -50,7 +50,6 @@ def run(monkeypatch):
         monkeypatch.setitem(sys.modules, "core.clients", clients)
         import core
         monkeypatch.setattr(core, "clients", clients, raising=False)
-        monkeypatch.setattr(authzed_v1, "InsecureClient", lambda *a, **k: spice)
         token = ot.current_user_id.set(user)
         try:
             return ot.retrieve_context.invoke({"query": "leave?", **kwargs}), spice

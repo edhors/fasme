@@ -19,22 +19,16 @@ def test_documents_router_is_registered():
 
 
 @pytest.mark.req("FR-4", "Chat-1A", "Chat-1B")
-@pytest.mark.defect("DEF-9")
-@pytest.mark.xfail(strict=True, reason="DEF-9: chat router is never included in main.py, so POST /chat returns 404")
 def test_chat_router_is_registered():
     assert "/chat" in paths
 
 
 @pytest.mark.req("FR-19", "Perm-1A", "Perm-1B")
-@pytest.mark.defect("DEF-9")
-@pytest.mark.xfail(strict=True, reason="DEF-9: permissions router is never included in main.py, so /permissions/* returns 404")
 def test_permissions_router_is_registered():
     assert "/permissions/role-members" in paths
 
 
 @pytest.mark.req("FR-1", "Auth-1A", "Auth-1B", "Auth-2A")
-@pytest.mark.defect("DEF-1")
-@pytest.mark.xfail(strict=True, reason="DEF-1: no login/logout endpoints exist")
 def test_login_and_logout_endpoints_exist():
     assert {"/auth/login", "/auth/logout"} <= paths
 

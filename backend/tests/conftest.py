@@ -8,6 +8,10 @@ import pytest
 # Never let the suite talk to the shared Oracle host that config.py defaults to.
 os.environ.setdefault("CHAT_SPICEDB_ADDRESS", "localhost:50051")
 os.environ.setdefault("CHAT_CHROMA_IP", "localhost")
+# Required secrets have no defaults in config.py; give the suite throwaway values.
+os.environ.setdefault("CHAT_SPICEDB_TOKEN", "test-token")
+os.environ.setdefault("CHAT_JWT_SECRET", "test-only-jwt-secret-0123456789abcdef")
+os.environ.setdefault("CHAT_AUTH_DB_PATH", ":memory:")
 
 from tests.fakes import FakeSpice, FakeVectorStore  # noqa: E402
 

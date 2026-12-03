@@ -6,8 +6,9 @@ from fastapi.testclient import TestClient
 from modules.chat.api import router
 from modules.chat.dependencies import get_orchestrator
 from modules.chat.orchestrator_tools import current_user_id
+from tests.helpers import auth_headers
 
-H = {"X-User-Id": "alice"}
+H = auth_headers("alice")
 
 
 class FakeOrchestrator:
@@ -48,8 +49,8 @@ def test_user_id_is_visible_to_retrieval_during_the_request_and_reset_after(env)
 @pytest.mark.req("FR-12", "Sec-1A")
 def test_consecutive_users_do_not_leak_identity_into_each_other(env):
     client, orch = env
-    client.post("/chat", headers={"X-User-Id": "alice"}, json={"message": "1"})
-    client.post("/chat", headers={"X-User-Id": "bob"}, json={"message": "2"})
+    client.post("/chat", headers=auth_headers("alice"), json={"message": "1"})
+    client.post("/chat", headers=auth_headers("bob"), json={"message": "2"})
     assert orch.seen_user == ["alice", "bob"]
 
 
