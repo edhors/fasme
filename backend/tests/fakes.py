@@ -83,8 +83,9 @@ class FakeVectorStore:
 class FakeSpice:
     """Stand-in for the authzed client. `allowed` = doc ids the user may view."""
 
-    def __init__(self, allowed=None, permissionship=None, fail_writes=False):
+    def __init__(self, allowed=None, permissionship=None, fail_writes=False, admins=None):
         self.allowed = set(allowed or [])
+        self.admins = set(admins or [])  # user ids that are platform admins
         self.permissionship = permissionship  # force one answer for every item
         self.fail_writes = fail_writes
         self.write_requests = []
@@ -100,6 +101,19 @@ class FakeSpice:
     def DeleteRelationships(self, request):
         self.delete_requests.append(request)
         return SimpleNamespace()
+
+    def CheckPermission(self, request):
+        self.check_requests.append(request)
+        is_admin = (
+            request.resource.object_type == "platform"
+            and request.permission == "is_admin"
+            and request.subject.object.object_id in self.admins
+        )
+        return CheckPermissionResponse(
+            permissionship=P.PERMISSIONSHIP_HAS_PERMISSION
+            if is_admin
+            else P.PERMISSIONSHIP_NO_PERMISSION
+        )
 
     def CheckBulkPermissions(self, request):
         self.check_requests.append(request)

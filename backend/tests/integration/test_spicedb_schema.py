@@ -182,7 +182,7 @@ def test_deleting_document_tuples_makes_it_unviewable(world):
     assert not world.view()
 
 
-# ---- clearance hierarchy (DEF-12) ---------------------------------------------------------------
+# ---- clearance hierarchy (DEF-12, fixed) ----------------------------------------------------------
 def hierarchy_world(client, doc_needs):
     """High and low clearance linked through the app's own writer; one doc requiring `doc_needs`."""
     w = AccessGuardWriter()
@@ -202,14 +202,12 @@ def hierarchy_world(client, doc_needs):
 
 
 @pytest.mark.req("FR-12", "Sec-2A", "Sec-3B")
-@pytest.mark.xfail(strict=False, reason="DEF-12: hierarchy is written backwards, so a LOWER clearance inherits a HIGHER one (privilege escalation). XPASS means the direction is actually right.")
 def test_lower_clearance_must_not_view_a_higher_clearance_document(client):
     doc, high, low, user_with = hierarchy_world(client, doc_needs="high")
     assert not fresh_view(client, user_with(low), doc)
 
 
 @pytest.mark.req("FR-12", "FR-19")
-@pytest.mark.xfail(strict=False, reason="DEF-12: a HIGHER clearance holder should also see documents that need the lower clearance, but the hierarchy is backwards.")
 def test_higher_clearance_can_view_a_lower_clearance_document(client):
     doc, high, low, user_with = hierarchy_world(client, doc_needs="low")
     assert fresh_view(client, user_with(high), doc)
@@ -221,16 +219,14 @@ def test_same_clearance_holder_can_view(client):
     assert fresh_view(client, user_with(high), doc)
 
 
-# ---- DEF-14: does the app's AccessGuard see permission changes on the very next request? -------
+# ---- DEF-14 (fixed): does the app's AccessGuard see permission changes on the very next request? -------
 @pytest.mark.req("FR-20", "Perm-1B")
-@pytest.mark.xfail(strict=False, reason="DEF-14: AccessGuard sends no consistency requirement, so a grant may not be visible to the very next request for a few seconds (SpiceDB revision quantization). XPASS means it is visible at once.")
 def test_guard_sees_a_new_grant_on_the_very_next_check(world):
     world.grant_all()
     assert guard_view(world.c, world.user, world.doc)
 
 
 @pytest.mark.req("FR-20", "Perm-1B", "Sec-2A")
-@pytest.mark.xfail(strict=False, reason="DEF-14: a REVOKED user may still pass the very next check. This is the unsafe direction. XPASS means revocation is immediate.")
 def test_guard_applies_revocation_on_the_very_next_check(world):
     world.grant_all()
     assert wait_until(lambda: guard_view(world.c, world.user, world.doc)) is not None, "grant never became visible"
@@ -245,3 +241,12 @@ def test_measure_how_long_a_grant_takes_to_reach_the_guard(world):
     lag = wait_until(lambda: guard_view(world.c, world.user, world.doc), timeout=15)
     print(f"\n[DEF-14 measurement] grant became visible to AccessGuard after {lag if lag is None else round(lag, 2)} s")
     assert lag is not None, "grant never became visible within 15 s"
+
+
+# ---- platform admin -------------------------------------------------------------------------
+def test_only_granted_users_are_platform_admins(client):
+    admin, other = uid("admin"), uid("user")
+    AccessGuardWriter().write_platform_admins([admin], client)
+    guard = AccessGuard()
+    assert guard.is_admin(admin, client) is True
+    assert guard.is_admin(other, client) is False

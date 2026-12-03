@@ -3,12 +3,26 @@ from typing import Any, Dict, List
 from authzed.api.v1 import (
     CheckBulkPermissionsRequest,
     CheckBulkPermissionsRequestItem,
+    CheckPermissionRequest,
     CheckPermissionResponse,
+    Consistency,
     ObjectReference,
     SubjectReference,
 )
 
-from .access_guard_schema import PERMISSION_VIEW, RESOURCE_TYPE, SUBJECT_TYPE
+from .access_guard_schema import (
+    PERMISSION_IS_ADMIN,
+    PERMISSION_VIEW,
+    PLATFORM_ID,
+    RESOURCE_TYPE,
+    RESOURCE_TYPE_PLATFORM,
+    SUBJECT_TYPE,
+)
+
+HAS_PERMISSION = CheckPermissionResponse.Permissionship.PERMISSIONSHIP_HAS_PERMISSION
+
+# Always ask for the newest data: a grant or revoke must apply on the very next request.
+FULLY_CONSISTENT = Consistency(fully_consistent=True)
 
 
 class AccessGuard:
@@ -37,18 +51,30 @@ class AccessGuard:
                 )
             )
 
-        request = CheckBulkPermissionsRequest(items=items)
+        request = CheckBulkPermissionsRequest(items=items, consistency=FULLY_CONSISTENT)
         response = client.CheckBulkPermissions(request)
 
         allowed_doc_ids = []
         for i, pair in enumerate(response.pairs):
-            if (
-                pair.item.permissionship
-                == CheckPermissionResponse.Permissionship.PERMISSIONSHIP_HAS_PERMISSION
-            ):
+            if pair.item.permissionship == HAS_PERMISSION:
                 allowed_doc_ids.append(doc_ids[i])
 
         return allowed_doc_ids
+
+    def is_admin(self, user_id: str, client: Any) -> bool:
+        response = client.CheckPermission(
+            CheckPermissionRequest(
+                consistency=FULLY_CONSISTENT,
+                resource=ObjectReference(
+                    object_type=RESOURCE_TYPE_PLATFORM, object_id=PLATFORM_ID
+                ),
+                permission=PERMISSION_IS_ADMIN,
+                subject=SubjectReference(
+                    object=ObjectReference(object_type=SUBJECT_TYPE, object_id=user_id)
+                ),
+            )
+        )
+        return response.permissionship == HAS_PERMISSION
 
     def _extract_doc_ids(self, candidates: List[Dict[str, Any]]) -> List[str]:
         seen = set()

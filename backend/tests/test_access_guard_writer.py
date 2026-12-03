@@ -28,12 +28,6 @@ def test_hierarchy_writes_one_higher_clearance_tuple():
     assert len(s.written()) == 1 and "#higher_clearance@clearance:" in s.written()[0]
 
 
-@pytest.mark.defect("DEF-12")
-@pytest.mark.xfail(strict=True, reason=(
-    "DEF-12: hierarchy tuple is written backwards. The schema says "
-    "effective_member = member + higher_clearance->effective_member, so 'secret is higher than internal' "
-    "must be clearance:internal#higher_clearance@clearance:secret. The writer produces "
-    "clearance:secret#higher_clearance@clearance:internal, so INTERNAL users inherit SECRET access."))
 @pytest.mark.req("FR-12", "FR-19", "Sec-2A", "Sec-3B")
 def test_hierarchy_direction_matches_the_schema():
     s = FakeSpice()
@@ -61,18 +55,35 @@ def test_writes_use_touch_so_repeating_a_grant_is_idempotent():
 
 
 @pytest.mark.req("FR-19")
-@pytest.mark.parametrize("item", [{"role_id": "", "user_id": "a"}, {"role_id": "hr"}, {"user_id": "a"}, {}])
-def test_incomplete_role_member_is_skipped_without_calling_spicedb(item):
+@pytest.mark.parametrize("item", [{"role_id": "", "user_id": "a"}, {"role_id": "hr"}, {"user_id": "a"}, {},
+                                  {"role_id": "  ", "user_id": "a"}])
+def test_incomplete_role_member_is_rejected_without_calling_spicedb(item):
     s = FakeSpice()
-    assert w.write_role_members([item], s) is None
+    with pytest.raises(ValueError):
+        w.write_role_members([item], s)
     assert s.write_requests == []
 
 
 @pytest.mark.req("FR-19", "Sec-2A")
-def test_document_access_with_a_missing_id_is_silently_skipped():
-    """Documents current behaviour: nothing is written and nothing is raised.
-    The API layer therefore has to validate (see test_documents_api, DEF-6)."""
+def test_document_access_with_a_missing_id_is_rejected_not_silently_skipped():
     s = FakeSpice()
-    assert w.write_document_access([{"document_id": "d1", "viewer_dept_role_id": "",
-                                     "viewer_project_role_id": "p", "required_clearance_id": "c"}], s) is None
+    with pytest.raises(ValueError):
+        w.write_document_access([{"document_id": "d1", "viewer_dept_role_id": "",
+                                  "viewer_project_role_id": "p", "required_clearance_id": "c"}], s)
     assert s.write_requests == []
+
+
+@pytest.mark.req("FR-19", "FR-20")
+def test_deletes_use_the_delete_operation_on_the_same_tuples():
+    s = FakeSpice()
+    w.delete_role_members([{"role_id": "hr", "user_id": "alice"}], s)
+    w.delete_clearance_hierarchy([{"higher_clearance_id": "secret", "lower_clearance_id": "internal"}], s)
+    assert s.written() == ["role:hr#member@user:alice", "clearance:internal#higher_clearance@clearance:secret"]
+    assert all(u.operation == 3 for r in s.write_requests for u in r.updates)  # OPERATION_DELETE
+
+
+@pytest.mark.req("Admin-2A")
+def test_platform_admin_relationship():
+    s = FakeSpice()
+    w.write_platform_admins(["root"], s)
+    assert s.written() == ["platform:main#admin@user:root"]

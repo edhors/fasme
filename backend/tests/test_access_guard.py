@@ -83,10 +83,18 @@ def test_revoking_access_applies_on_the_very_next_check_without_reingest():
     assert guard.get_allowed_doc_ids("u", [c("a")], spice) == []
 
 
-@pytest.mark.defect("DEF-14")
-@pytest.mark.xfail(strict=True, reason="DEF-14: the permission check sets no consistency, so SpiceDB may answer from an older revision. It should request fully_consistent (or at_least_as_fresh) so grants and revocations apply on the next retrieval (FR-20).")
 @pytest.mark.req("FR-20", "Perm-1B", "Sec-2A")
 def test_permission_check_requests_a_fresh_answer():
     spice = FakeSpice(allowed={"a"})
     AccessGuard().get_allowed_doc_ids("u1", [c("a")], spice)
     assert spice.check_requests[0].consistency.fully_consistent
+
+
+@pytest.mark.req("Admin-2A", "Sec-2A")
+def test_is_admin_checks_the_platform_admin_permission_freshly():
+    spice = FakeSpice(admins={"root"})
+    assert AccessGuard().is_admin("root", spice) is True
+    assert AccessGuard().is_admin("alice", spice) is False
+    req = spice.check_requests[0]
+    assert (req.resource.object_type, req.resource.object_id, req.permission) == ("platform", "main", "is_admin")
+    assert req.consistency.fully_consistent
