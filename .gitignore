@@ -6,3 +6,5 @@ data/
 chroma/
 samples/
 chroma_data/
+# local SQLite user store
+*.db

@@ -15,6 +15,11 @@ definition clearance {
   permission effective_member = member + higher_clearance->effective_member
 }
 
+definition platform {
+  relation admin: user
+  permission is_admin = admin
+}
+
 definition document {
   relation viewer_dept: role
   relation viewer_project: role

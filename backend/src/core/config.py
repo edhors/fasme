@@ -1,5 +1,5 @@
 from dotenv import find_dotenv
-from pydantic import Field
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 env_path = find_dotenv()
@@ -19,12 +19,24 @@ class ChatSettings(BaseSettings):
     anthropic_api_key: str | None = Field(default=None, validation_alias="ANTHROPIC_API_KEY")
     mistral_api_key: str | None = Field(default=None, validation_alias="MISTRAL_API_KEY")
 
-    spicedb_address: str = Field(default="129.151.159.70:50051")
-    spicedb_prefix: str = Field(default="test")
+    spicedb_address: str = Field(default="localhost:50051")
+    # Pre-shared key for SpiceDB. No default: it must be configured explicitly.
+    # CHAT_SPICEDB_PREFIX is the legacy name for the same value.
+    spicedb_token: SecretStr = Field(
+        validation_alias=AliasChoices("CHAT_SPICEDB_TOKEN", "CHAT_SPICEDB_PREFIX")
+    )
+    # Non-local SpiceDB hosts use TLS; set this only to knowingly allow plaintext.
+    spicedb_allow_insecure: bool = Field(default=False)
+
+    # Authentication (local JWT). The secret has no default on purpose.
+    jwt_secret: SecretStr = Field(min_length=32)
+    jwt_algorithm: str = Field(default="HS256")
+    access_token_ttl_minutes: int = Field(default=60, ge=1)
+    auth_db_path: str = Field(default="./auth.db")
 
     chroma_collection_name: str = Field(default="documents_collection")
     chroma_persist_directory: str = Field(default="./chroma_db")
-    chroma_ip: str = Field(default="129.151.159.70")
+    chroma_ip: str = Field(default="localhost")
     chroma_port: int = Field(default=8123)
 
     embeddings_provider: str = Field(default="huggingface")
