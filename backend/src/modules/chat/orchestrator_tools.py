@@ -35,9 +35,12 @@ def retrieve_context(
     if top_k is None:
         top_k = settings.default_top_k
     top_k = max(1, min(top_k, MAX_TOP_K))
+    # Permissions first, so the search only ever sees documents this user may view.
+    allowed_docs = w.access_guard.list_viewable_doc_ids(user_id, w.spice_client)
+    if not allowed_docs:
+        return ""
     vector = w.query_encoder.embed_query(text=query)
-    candidates = w.vector_search.search(vector, threshold=threshold)
-    allowed_docs = w.access_guard.get_allowed_doc_ids(user_id, candidates, w.spice_client)
+    candidates = w.vector_search.search(vector, allowed_docs, k=top_k, threshold=threshold)
     chunk_ids = w.policy_filter.filter(candidates, allowed_docs, top_k=top_k)
     context, sources = w.chunk_fetcher.retrieve(chunk_ids)
     collected = current_sources.get()

@@ -17,6 +17,7 @@ tests/integration/test_spicedb_schema.py::test_guard_sees_a_new_grant_on_the_ver
 tests/integration/test_spicedb_schema.py::test_guard_applies_revocation_on_the_very_next_check,FR-20;Perm-1B;Sec-2A,skipped
 tests/integration/test_spicedb_schema.py::test_measure_how_long_a_grant_takes_to_reach_the_guard,FR-20;NFR-1,skipped
 tests/integration/test_spicedb_schema.py::test_only_granted_users_are_platform_admins,,skipped
+tests/integration/test_spicedb_schema.py::test_lookup_lists_only_viewable_documents_and_follows_revocation,FR-11;FR-12;FR-20;Sec-2A,skipped
 tests/test_access_guard.py::test_only_viewable_documents_are_returned_in_candidate_order,FR-11;FR-12;Perm-1A,passed
 tests/test_access_guard.py::test_user_with_no_permission_gets_nothing,FR-12;Sec-3B,passed
 tests/test_access_guard.py::test_anything_other_than_has_permission_is_denied[1],FR-12,passed
@@ -30,6 +31,8 @@ tests/test_access_guard.py::test_spicedb_failure_does_not_fail_open,FR-12;NFR-8,
 tests/test_access_guard.py::test_revoking_access_applies_on_the_very_next_check_without_reingest,FR-20;Perm-1B,passed
 tests/test_access_guard.py::test_permission_check_requests_a_fresh_answer,FR-20;Perm-1B;Sec-2A,passed
 tests/test_access_guard.py::test_is_admin_checks_the_platform_admin_permission_freshly,Admin-2A;Sec-2A,passed
+tests/test_access_guard.py::test_lookup_lists_viewable_documents_with_a_fresh_answer,FR-11;FR-12;FR-20,passed
+tests/test_access_guard.py::test_lookup_failure_does_not_fail_open,FR-12;NFR-8,passed
 tests/test_access_guard_writer.py::test_role_member_relationship,FR-19;Perm-1A,passed
 tests/test_access_guard_writer.py::test_clearance_member_relationship,FR-19,passed
 tests/test_access_guard_writer.py::test_hierarchy_writes_one_higher_clearance_tuple,FR-19,passed
@@ -218,6 +221,7 @@ tests/test_retrieval_pipeline.py::test_revocation_takes_effect_on_next_request,F
 tests/test_retrieval_pipeline.py::test_retrieval_checks_permissions_for_the_requesting_user,FR-1;FR-12,passed
 tests/test_retrieval_pipeline.py::test_retrieval_without_a_user_is_refused,FR-1;Sec-2A,passed
 tests/test_retrieval_pipeline.py::test_top_k_argument_limits_the_number_of_chunks,FR-5;NFR-1,passed
+tests/test_retrieval_pipeline.py::test_closer_forbidden_chunks_do_not_crowd_out_permitted_ones,FR-5;FR-13,passed
 tests/test_users_api.py::test_admin_creates_a_user_who_can_then_log_in,FR-18;Admin-1A,passed
 tests/test_users_api.py::test_list_never_exposes_password_hashes,FR-18;Admin-1A,passed
 tests/test_users_api.py::test_deactivation_cuts_off_existing_tokens_and_login,FR-18;Admin-1B,passed
@@ -238,4 +242,5 @@ tests/test_vector_search.py::test_nan_and_infinite_distances_are_ignored[inf],FR
 tests/test_vector_search.py::test_missing_metadata_falls_back_to_vector_id,FR-5,passed
 tests/test_vector_search.py::test_empty_collection_or_empty_embedding_returns_empty,FR-5,passed
 tests/test_vector_search.py::test_no_hits_returns_empty,FR-5,passed
-tests/test_vector_search.py::test_search_asks_for_all_vectors_by_default_so_filtering_happens_after,NFR-1,passed
+tests/test_vector_search.py::test_search_is_limited_to_k_and_to_the_allowed_documents,NFR-1;FR-12,passed
+tests/test_vector_search.py::test_no_allowed_documents_means_the_index_is_never_queried,FR-12;Sec-2A,passed

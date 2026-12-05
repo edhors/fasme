@@ -104,7 +104,7 @@ def test_revocation_takes_effect_on_next_request(run):
 @pytest.mark.req("FR-1", "FR-12")
 def test_retrieval_checks_permissions_for_the_requesting_user(run):
     _, spice = run(ROWS, allowed={"hr"}, ranking=[("hr_0", 0.4)], user="bob")
-    assert spice.check_requests[0].items[0].subject.object.object_id == "bob"
+    assert spice.check_requests[0].subject.object.object_id == "bob"
 
 
 @pytest.mark.req("FR-1", "Sec-2A")
@@ -126,3 +126,11 @@ def test_top_k_argument_limits_the_number_of_chunks(run):
     rows = [("hr", f"hr_{i}", f"text number {i}") for i in range(3)]
     out, _ = run(rows, allowed={"hr"}, ranking=[("hr_0", 0.1), ("hr_1", 0.2), ("hr_2", 0.3)], top_k=1)
     assert out.count("Content:") == 1
+
+
+@pytest.mark.req("FR-5", "FR-13")
+def test_closer_forbidden_chunks_do_not_crowd_out_permitted_ones(run):
+    rows = [("secret", f"secret_{i}", "CEO salary") for i in range(5)] + ROWS[1:]
+    ranking = [(f"secret_{i}", 0.1) for i in range(5)] + [("hr_0", 0.4)]
+    out, _ = run(rows, allowed={"hr"}, ranking=ranking)
+    assert "Annual leave" in out and "CEO salary" not in out

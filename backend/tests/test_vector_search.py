@@ -11,7 +11,8 @@ def search_with(results, **kwargs):
     store = FakeVectorStore()
     store._collection.rows = [{"id": "x", "document": "d", "metadata": {}}]  # count() > 0
     store._collection.query_results = results
-    return VectorSearch(vector_store=store).search([0.1, 0.2], **kwargs), store
+    args = {"allowed_doc_ids": ["a"], "k": 5, **kwargs}
+    return VectorSearch(vector_store=store).search([0.1, 0.2], **args), store
 
 
 def res(ids, distances, metas=None):
@@ -60,9 +61,9 @@ def test_missing_metadata_falls_back_to_vector_id():
 
 @pytest.mark.req("FR-5")
 def test_empty_collection_or_empty_embedding_returns_empty():
-    assert VectorSearch(vector_store=FakeVectorStore()).search([0.1]) == []
+    assert VectorSearch(vector_store=FakeVectorStore()).search([0.1], ["a"], k=5) == []
     out, _ = search_with(res(["u"], [0.1]))
-    assert VectorSearch(vector_store=FakeVectorStore()).search([]) == []
+    assert VectorSearch(vector_store=FakeVectorStore()).search([], ["a"], k=5) == []
 
 
 @pytest.mark.req("FR-5")
@@ -71,9 +72,14 @@ def test_no_hits_returns_empty():
     assert out == []
 
 
-@pytest.mark.req("NFR-1")
-def test_search_asks_for_all_vectors_by_default_so_filtering_happens_after():
-    _, store = search_with(res(["u"], [0.1], [{"doc_id": "a", "chunk_id": "a_0"}]))
-    assert store._collection.last_query_kwargs["n_results"] >= 10000
-    _, store = search_with(res(["u"], [0.1], [{"doc_id": "a", "chunk_id": "a_0"}]), k=5)
-    assert store._collection.last_query_kwargs["n_results"] == 5
+@pytest.mark.req("NFR-1", "FR-12")
+def test_search_is_limited_to_k_and_to_the_allowed_documents():
+    _, store = search_with(res(["u"], [0.1], [{"doc_id": "a", "chunk_id": "a_0"}]), k=3)
+    assert store._collection.last_query_kwargs["n_results"] == 3
+    assert store._collection.last_query_kwargs["where"] == {"doc_id": {"$in": ["a"]}}
+
+
+@pytest.mark.req("FR-12", "Sec-2A")
+def test_no_allowed_documents_means_the_index_is_never_queried():
+    out, store = search_with(res(["u"], [0.1], [{"doc_id": "a", "chunk_id": "a_0"}]), allowed_doc_ids=[])
+    assert out == [] and store._collection.last_query_kwargs is None

@@ -9,7 +9,9 @@ from authzed.api.v1 import (
     CheckBulkPermissionsResponse,
     CheckBulkPermissionsResponseItem,
     CheckPermissionResponse,
+    LookupResourcesResponse,
 )
+from authzed.api.v1.permission_service_pb2 import LookupPermissionship
 
 P = CheckPermissionResponse.Permissionship
 
@@ -53,9 +55,20 @@ class FakeCollection:
     def count(self):
         return len(self.rows)
 
-    def query(self, query_embeddings, n_results):
-        self.last_query_kwargs = {"query_embeddings": query_embeddings, "n_results": n_results}
-        return self.query_results
+    def query(self, query_embeddings, n_results, where=None):
+        """Apply `where={"doc_id": {"$in": [...]}}` and n_results to the preset ranking."""
+        self.last_query_kwargs = {
+            "query_embeddings": query_embeddings, "n_results": n_results, "where": where
+        }
+        preset = self.query_results
+        if not preset or not preset.get("metadatas"):
+            return preset
+        allowed = set(where["doc_id"]["$in"]) if where else None
+        keep = [
+            i for i, m in enumerate(preset["metadatas"][0])
+            if allowed is None or not m or m.get("doc_id") in allowed
+        ][:n_results]
+        return {key: [[value[0][i] for i in keep]] for key, value in preset.items()}
 
 
 class FakeVectorStore:
@@ -113,6 +126,14 @@ class FakeSpice:
             permissionship=P.PERMISSIONSHIP_HAS_PERMISSION
             if is_admin
             else P.PERMISSIONSHIP_NO_PERMISSION
+        )
+
+    def LookupResources(self, request):
+        self.check_requests.append(request)
+        has = LookupPermissionship.LOOKUP_PERMISSIONSHIP_HAS_PERMISSION
+        return iter(
+            [LookupResourcesResponse(resource_object_id=d, permissionship=has)
+             for d in sorted(self.allowed)]
         )
 
     def CheckBulkPermissions(self, request):

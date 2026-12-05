@@ -42,7 +42,7 @@ def test_only_permitted_chunks_are_returned_as_sources(monkeypatch):
     fake = types.SimpleNamespace(
         query_encoder=types.SimpleNamespace(embed_query=lambda text: [0.0]),
         vector_search=types.SimpleNamespace(search=lambda *a, **k: candidates),
-        access_guard=types.SimpleNamespace(get_allowed_doc_ids=lambda *a: ["hr"]),
+        access_guard=types.SimpleNamespace(list_viewable_doc_ids=lambda *a: ["hr"]),
         policy_filter=PolicyFilter(),
         chunk_fetcher=PolicyFilterChunkFetcher(store),
         spice_client=None,

@@ -6,9 +6,11 @@ from authzed.api.v1 import (
     CheckPermissionRequest,
     CheckPermissionResponse,
     Consistency,
+    LookupResourcesRequest,
     ObjectReference,
     SubjectReference,
 )
+from authzed.api.v1.permission_service_pb2 import LookupPermissionship
 
 from .access_guard_schema import (
     PERMISSION_IS_ADMIN,
@@ -60,6 +62,21 @@ class AccessGuard:
                 allowed_doc_ids.append(doc_ids[i])
 
         return allowed_doc_ids
+
+    def list_viewable_doc_ids(self, user_id: str, client: Any) -> List[str]:
+        """Every document the user may view, resolved by SpiceDB in one call."""
+        responses = client.LookupResources(
+            LookupResourcesRequest(
+                consistency=FULLY_CONSISTENT,
+                resource_object_type=RESOURCE_TYPE,
+                permission=PERMISSION_VIEW,
+                subject=SubjectReference(
+                    object=ObjectReference(object_type=SUBJECT_TYPE, object_id=user_id)
+                ),
+            )
+        )
+        has = LookupPermissionship.LOOKUP_PERMISSIONSHIP_HAS_PERMISSION
+        return sorted({r.resource_object_id for r in responses if r.permissionship == has})
 
     def is_admin(self, user_id: str, client: Any) -> bool:
         response = client.CheckPermission(
