@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Usage (from backend/): loadtest/run.sh <label> <output-dir>
-# Starts the throwaway stack, seeds it, runs 10/25/50 users for 60 s each, then removes it.
+# Starts the throwaway stack, seeds it, runs each user level, then removes it.
+# LLM=stub (default) | openai (real API calls, costs money) | ollama (local model)
+# LEVELS="10 25 50"  DURATION=60s
 set -euo pipefail
 label=$1; out=$(realpath -m "$2"); mkdir -p "$out"
 export LOADTEST_DIR=$(mktemp -d)
@@ -26,9 +28,17 @@ for _ in $(seq 60); do  # SpiceDB is up once the schema can be written
   $BIN/python loadtest/seed.py 0 0 2>/dev/null && break; read -rt 2 <> <(:) || true
 done
 $BIN/python loadtest/seed.py "${DOCS:-500}" "${CHUNKS:-10}"
-$BIN/uvicorn --app-dir loadtest stub_app:app --port 8099 --log-level warning >"$out/$label-server.log" 2>&1 & pids+=($!)
+case "${LLM:-stub}" in
+  stub) app=(--app-dir loadtest stub_app:app) ;;
+  openai) app=(--app-dir src main:app)
+    export CHAT_PROVIDER_TYPE=openai CHAT_MODEL=gpt-4o-mini CHAT_FALLBACK_ENABLED=false ;;
+  ollama) app=(--app-dir src main:app)  # no API key: the app uses the local model only
+    export CHAT_PROVIDER_TYPE=openai CHAT_FALLBACK_ENABLED=true OPENAI_API_KEY= ;;
+  *) echo "unknown LLM=$LLM" >&2; exit 2 ;;
+esac
+$BIN/uvicorn "${app[@]}" --port 8099 --log-level warning >"$out/$label-server.log" 2>&1 & pids+=($!)
 wait_for http://localhost:8099/health
-for users in 10 25 50; do
-  $BIN/locust -f loadtest/locustfile.py --headless -u $users -r 10 -t 60s \
+for users in ${LEVELS:-10 25 50}; do
+  $BIN/locust -f loadtest/locustfile.py --headless -u $users -r 10 -t "${DURATION:-60s}" --stop-timeout 60 \
     --host http://localhost:8099 --csv "$out/$label-${users}u" --only-summary 2>&1 | tail -25 || true
 done
