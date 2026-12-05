@@ -17,6 +17,13 @@ cd src && ../.venv/bin/uvicorn main:app --port 8000
 
 Interactive API docs: http://localhost:8000/docs
 
+## Frontend
+With the API running:
+
+```bash
+cd frontend-v3 && npm install && npm run dev   # http://localhost:5173
+```
+
 ## Users
 Create the first user and make them an admin (from `backend/src`):
 
@@ -25,7 +32,9 @@ Create the first user and make them an admin (from `backend/src`):
 ../.venv/bin/python -m modules.permissions.grant_admin <user_id>
 ```
 
-Admins then manage accounts through `POST /users`, `GET /users` and `PATCH /users/{user_id}`.
+Admins then manage accounts through `POST /users`, `GET /users` and `PATCH /users/{user_id}`,
+and see a user's roles and clearances with `GET /permissions/users/{user_id}`. `GET /auth/me`
+returns the signed-in user and whether they are an admin.
 
 ## Local model fallback
 If the external LLM fails, chat can switch to a local model served by Ollama.
