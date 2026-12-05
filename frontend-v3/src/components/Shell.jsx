@@ -1,11 +1,10 @@
 import React from 'react'
-import { Files, Users, ListChecks, Languages, LogOut } from 'lucide-react'
+import { Files, Users, Languages, LogOut } from 'lucide-react'
 import { Logo, Avatar } from './ui'
 
 const NAV = [
   { id: 'docs', icon: Files, key: 'navDocs' },
   { id: 'people', icon: Users, key: 'navPeople' },
-  { id: 'activity', icon: ListChecks, key: 'navActivity' },
 ]
 
 /* Admin console: a rounded workspace floating on the page, like the dashboard in the hero. */
@@ -45,9 +44,9 @@ export default function Shell({ t, lang, setLang, page, setPage, user, onLogout,
             </button>
             <div className="flex items-center justify-between gap-2 md:pt-1">
               <span className="flex min-w-0 items-center gap-2.5">
-                <Avatar name={user.name} />
+                <Avatar name={user.id} />
                 <span className="min-w-0">
-                  <p className="truncate text-sm font-medium">{user.name}</p>
+                  <p className="truncate text-sm font-medium">{user.id}</p>
                   <p className="text-xs text-sub">{t.adminRoleLabel}</p>
                 </span>
               </span>
