@@ -100,15 +100,14 @@ def ask(orchestrator, user, question):
     }
 
 
-def build(kind, system_prompt=None):
+def build(kind):
     provider = ResponseProvider.create_provider(
         kind, model=MODELS[kind], temperature=0.0, openai_api_key=settings.openai_api_key,
         base_url=settings.ollama_base_url, timeout=300 if kind == "ollama" else 60,
     )
     # The agent itself, without fallback, so each model is measured on its own.
-    return Orchestrator(
-        provider, tools, system_prompt or settings.system_prompt, require_evidence=True
-    )
+    prompt = settings.local_system_prompt if kind == "ollama" else settings.system_prompt
+    return Orchestrator(provider, tools, prompt, require_evidence=True)
 
 
 def percent(rows, key):

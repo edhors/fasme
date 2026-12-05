@@ -82,3 +82,25 @@ def test_primary_gets_timeout_and_retry_limits():
     pytest.importorskip("langchain_openai")
     model = ResponseProvider.create_provider("openai", openai_api_key="k", timeout=9, max_retries=1)
     assert (model.request_timeout, model.max_retries) == (9, 1)
+
+
+@pytest.mark.req("NFR-8", "Sec-2A")
+def test_each_model_gets_its_own_system_prompt():
+    seen = []
+
+    class Recording(Fake):
+        def _generate(self, messages, *args, **kwargs):
+            seen.append(messages[0].content)
+            return super()._generate(messages, *args, **kwargs)
+
+    class RecordingDown(Recording):
+        def _generate(self, messages, *args, **kwargs):
+            seen.append(messages[0].content)
+            raise ConnectionError
+
+    orchestrator = Orchestrator(
+        RecordingDown(messages=iter([])), [], "primary prompt",
+        fallback=Recording(messages=iter([AIMessage(content="ok")])), fallback_prompt="local prompt",
+    )
+    assert orchestrator.ask("hi") == "ok"
+    assert seen == ["primary prompt", "local prompt"]

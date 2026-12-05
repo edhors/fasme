@@ -1,6 +1,7 @@
 from langchain.agents import create_agent
 
 from modules.chat.fallback import LoggedModelFallback
+from modules.chat.sanitize import strip_links
 
 
 def _content_to_str(content):
@@ -34,10 +35,11 @@ def _has_evidence(messages) -> bool:
 
 
 class Orchestrator:
-    def __init__(self, provider, tools, system_prompt: str, fallback=None, require_evidence=False):
+    def __init__(self, provider, tools, system_prompt: str, fallback=None,
+                 require_evidence=False, fallback_prompt: str | None = None):
         # require_evidence: with nothing retrieved, never pass on what the model made up.
         self._require_evidence = require_evidence
-        middleware = [LoggedModelFallback(fallback)] if fallback is not None else []
+        middleware = [LoggedModelFallback(fallback, fallback_prompt)] if fallback is not None else []
         self._agent = create_agent(
             provider, tools, system_prompt=system_prompt, middleware=middleware
         )
@@ -51,7 +53,7 @@ class Orchestrator:
             return NO_ANSWER
         last_message = messages[-1]
         content = getattr(last_message, "content", None) or getattr(last_message, "text", None)
-        return _content_to_str(content) if content is not None else ""
+        return strip_links(_content_to_str(content)) if content is not None else ""
 
     def ask(self, message: str) -> str:
         return self.answer(self.run(message))
