@@ -96,7 +96,11 @@ def upload_document(
     except Exception:
         indexer.delete(doc_id)
         raise
-    return DocumentOut(doc_id=result.doc_id, chunks=result.chunks)
+    return DocumentOut(
+        doc_id=result.doc_id,
+        source_name=_display_name(file.filename or "") or result.doc_id,
+        chunks=result.chunks,
+    )
 
 
 @router.get("", response_model=list[DocumentOut])
@@ -107,15 +111,21 @@ def list_documents(
     guard: AccessGuard = Depends(get_access_guard),
 ) -> list[DocumentOut]:
     counts: dict[str, int] = {}
+    names: dict[str, str] = {}
     for meta in store._collection.get(include=["metadatas"])["metadatas"]:
         key = (meta or {}).get("doc_id")
         if key:
             counts[key] = counts.get(key, 0) + 1
+            names.setdefault(key, str(meta.get("source_name") or key))
     # Only list documents this user may view (SpiceDB is the source of truth).
     allowed = set(
         guard.get_allowed_doc_ids(user_id, [{"doc_id": doc_id} for doc_id in counts], spice)
     )
-    return [DocumentOut(doc_id=k, chunks=v) for k, v in sorted(counts.items()) if k in allowed]
+    return [
+        DocumentOut(doc_id=k, source_name=names[k], chunks=v)
+        for k, v in sorted(counts.items())
+        if k in allowed
+    ]
 
 
 @router.delete("/{doc_id}", status_code=204)

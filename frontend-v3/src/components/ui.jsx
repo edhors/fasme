@@ -57,17 +57,6 @@ export function Switch({ checked, onChange, label }) {
   )
 }
 
-const TONE = { Indexed: 'bg-ok/10 text-ok', Pending: 'bg-warn/10 text-warn', Failed: 'bg-bad/10 text-bad', Deleted: 'bg-soft text-sub' }
-const DOT = { Indexed: 'bg-ok', Pending: 'bg-warn pulse', Failed: 'bg-bad', Deleted: 'bg-faint' }
-export function Status({ status, t }) {
-  return (
-    <span className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${TONE[status]}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${DOT[status]}`} aria-hidden="true" />
-      {t[status]}
-    </span>
-  )
-}
-
 export function PageHead({ title, sub, children }) {
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">

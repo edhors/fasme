@@ -7,10 +7,12 @@ from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
 from core.config import settings
+from core.dependencies import get_spice_client
 from modules.auth.api import router as auth_router
 from modules.auth.dependencies import get_current_user_id, get_user_store
 from modules.auth.security import create_access_token, hash_password, verify_password
 from modules.auth.user_store import UserExistsError, UserStore
+from tests.fakes import FakeSpice
 from tests.helpers import auth_headers
 
 app = FastAPI()
@@ -172,3 +174,15 @@ def test_user_store_forgets_expired_revocations():
     store.revoke_token("old", int(time.time()) - 10)
     store.revoke_token("new", int(time.time()) + 100)  # purges the expired row
     assert store.is_revoked("new") and not store.is_revoked("old")
+
+
+@pytest.mark.req("FR-1")
+@pytest.mark.parametrize("user_id,is_admin", [("boss", True), ("alice", False)])
+def test_me_says_who_the_caller_is(user_id, is_admin):
+    app.dependency_overrides[get_spice_client] = lambda: FakeSpice(admins={"boss"})
+    try:
+        r = client.get("/auth/me", headers=auth_headers(user_id))
+        assert r.status_code == 200 and r.json() == {"user_id": user_id, "is_admin": is_admin}
+        assert client.get("/auth/me").status_code == 401
+    finally:
+        app.dependency_overrides.clear()

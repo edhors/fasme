@@ -1,66 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { ArrowUp } from 'lucide-react'
 
-/* A source: the document, the section, and the passage with the matched sentence marked. */
-function SourceCard({ s, n, active, t, delay = 0 }) {
-  const ref = useRef(null)
-  useEffect(() => {
-    if (active && ref.current) ref.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-  }, [active])
-
-  const i = s.hit ? s.excerpt.indexOf(s.hit) : -1
-  const parts = i >= 0 ? [s.excerpt.slice(0, i), s.hit, s.excerpt.slice(i + s.hit.length)] : [s.excerpt, '', '']
-
+/* A source: the file, the page if it has one, and the retrieved passage. */
+function SourceCard({ s, n, t, delay = 0 }) {
   return (
-    <li ref={ref} style={{ animationDelay: `${delay}ms` }} className={`slide-in rounded-2xl border bg-surface p-4 shadow-card transition-colors ${active ? 'flash border-ink' : 'border-line'}`}>
+    <li style={{ animationDelay: `${delay}ms` }} className="slide-in rounded-2xl border border-line bg-surface p-4 shadow-card">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink text-[11px] font-semibold text-white">{n}</span>
         <div className="min-w-0">
-          <p className="break-words text-sm font-medium" dir="ltr" style={{ unicodeBidi: 'plaintext' }}>{s.name}</p>
-          <p className="mt-0.5 text-xs text-sub">{t.section}: {s.section} · {Math.round(s.score * 100)}% {t.match}</p>
-          <p className="mt-3 text-sm leading-6 text-ink/90" dir="auto">
-            {parts[0]}
-            {parts[1] && <mark className="rounded-[3px] bg-[#FFF1A8] px-0.5 text-ink">{parts[1]}</mark>}
-            {parts[2]}
-          </p>
+          <p className="break-words text-sm font-medium" dir="ltr" style={{ unicodeBidi: 'plaintext' }}>{s.source_name}</p>
+          {s.page != null && <p className="mt-0.5 text-xs text-sub">{t.page} {s.page}</p>}
+          <p className="mt-3 line-clamp-6 whitespace-pre-line break-words text-sm leading-6 text-ink/90" dir="auto">{s.excerpt}</p>
         </div>
       </div>
     </li>
   )
 }
 
-function renderAnswer(text, msg, active, onCite) {
-  let k = 0 // running word index, used to stagger the reveal
-  return text.split(/(==[^=]+==\[\d+\])/g).map((part, i) => {
-    const m = part.match(/^==([^=]+)==\[(\d+)\]$/)
-    if (!m) {
-      return part.split(/(\s+)/).map((w, j) =>
-        w === '' || /^\s+$/.test(w) ? w : <span key={`${i}-${j}`} className="word" style={{ animationDelay: `${k++ * 28}ms` }}>{w}</span>,
-      )
-    }
-    const n = Number(m[2])
-    const on = active?.id === msg.id && active?.n === n
-    return (
-      <span
-        key={i}
-        role="button"
-        tabIndex={0}
-        aria-pressed={on}
-        onClick={() => onCite(msg.id, n)}
-        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onCite(msg.id, n))}
-        className="cite word"
-        style={{ animationDelay: `${k++ * 28}ms` }}
-      >
-        {m[1]}
-        <sup className="ms-1 rounded-full bg-ink px-[5px] py-px align-[2px] text-[10px] font-semibold text-white">{n}</sup>
-      </span>
-    )
-  })
-}
-
 export default function Ask({ t, messages, pending, error, onAsk }) {
   const [text, setText] = useState('')
-  const [active, setActive] = useState(null)
   const endRef = useRef(null)
   const boxRef = useRef(null)
 
@@ -72,8 +30,7 @@ export default function Ask({ t, messages, pending, error, onAsk }) {
     el.style.height = `${el.scrollHeight}px`
   }, [text])
 
-  const lastWithSources = [...messages].reverse().find((m) => m.sources?.length)
-  const railMsg = active ? messages.find((m) => m.id === active.id) : lastWithSources
+  const railMsg = [...messages].reverse().find((m) => m.sources?.length)
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
@@ -83,7 +40,6 @@ export default function Ask({ t, messages, pending, error, onAsk }) {
     const q = value.trim()
     if (!q || pending) return
     setText('')
-    setActive(null)
     onAsk(q)
   }
 
@@ -118,10 +74,10 @@ export default function Ask({ t, messages, pending, error, onAsk }) {
                 <h2 key={m.id} dir="auto" className="rise mt-12 whitespace-pre-line text-start text-2xl font-light tracking-tight first:mt-0">{m.text}</h2>
               ) : (
                 <div key={m.id} className="rise mt-4">
-                  <p className="text-start text-[17px] leading-9" dir="auto">{renderAnswer(m.text, m, active, (id, n) => setActive({ id, n }))}</p>
+                  <p className="whitespace-pre-line text-start text-[17px] leading-9" dir="auto">{m.text}</p>
                   {m.sources.length > 0 ? (
                     <ul className="mt-5 space-y-3 lg:hidden">
-                      {m.sources.map((s, i) => <SourceCard key={i} s={s} n={i + 1} t={t} active={false} delay={600 + i * 120} />)}
+                      {m.sources.map((s, i) => <SourceCard key={s.chunk_id} s={s} n={i + 1} t={t} delay={i * 120} />)}
                     </ul>
                   ) : (
                     <p className="mt-3 text-sm text-sub">{t.noSources}</p>
@@ -177,7 +133,7 @@ export default function Ask({ t, messages, pending, error, onAsk }) {
         {railMsg ? (
           <ul className="space-y-3 px-5 pb-6">
             {railMsg.sources.map((s, i) => (
-              <SourceCard key={`${railMsg.id}-${i}`} s={s} n={i + 1} t={t} delay={500 + i * 140} active={active?.id === railMsg.id && active?.n === i + 1} />
+              <SourceCard key={`${railMsg.id}-${s.chunk_id}`} s={s} n={i + 1} t={t} delay={i * 140} />
             ))}
           </ul>
         ) : (

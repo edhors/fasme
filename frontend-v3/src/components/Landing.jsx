@@ -1,20 +1,26 @@
 import React, { useState } from 'react'
 import { Languages, Loader2 } from 'lucide-react'
-import { isLive } from '../api'
 import { Logo, Button, Input, Dialog } from './ui'
 import Skyline from './Skyline'
 import Preview from './Preview'
 
-export default function Landing({ t, lang, setLang, onLogin }) {
+export default function Landing({ t, lang, setLang, onLogin, expired }) {
   const [open, setOpen] = useState(false)
-  const [email, setEmail] = useState('')
+  const [userId, setUserId] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
 
   const submit = async (e) => {
     e.preventDefault()
     setBusy(true)
-    await onLogin(email)
+    setErr('')
+    try {
+      await onLogin(userId, password)
+    } catch (x) {
+      setErr(x.status === 401 ? 'badLogin' : x.status === 429 ? 'tooMany' : x.status === 0 ? 'unreachable' : 'errorGeneric')
+      setBusy(false)
+    }
   }
 
   return (
@@ -50,25 +56,26 @@ export default function Landing({ t, lang, setLang, onLogin }) {
         </div>
       </div>
 
+      {expired && !open && <p className="absolute top-20 z-30 rounded-full bg-ink px-5 py-2 text-sm text-white" role="status">{t.sessionExpired}</p>}
+
       <Dialog open={open} onClose={() => setOpen(false)} label={t.loginTitle}>
         <form onSubmit={submit}>
           <Logo className="mb-6" />
           <h2 className="text-2xl font-light tracking-tight">{t.loginTitle}</h2>
           <p className="mt-1 text-sub">{t.dialogSub}</p>
           <label className="mt-6 block">
-            <span className="mb-1.5 block text-sm font-medium">{t.email}</span>
-            <Input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} dir="ltr" />
+            <span className="mb-1.5 block text-sm font-medium">{t.userId}</span>
+            <Input required maxLength={64} autoComplete="username" value={userId} onChange={(e) => setUserId(e.target.value)} dir="ltr" />
           </label>
           <label className="mt-4 block">
             <span className="mb-1.5 block text-sm font-medium">{t.password}</span>
             <Input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} dir="ltr" />
           </label>
+          {err && <p className="mt-4 text-sm text-bad" role="alert">{t[err]}</p>}
           <Button type="submit" disabled={busy} className="mt-6 w-full py-3">
             {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {busy ? t.signingIn : t.signIn}
           </Button>
-          <p className="mt-5 text-sm leading-relaxed text-sub">{t.demoAccounts}</p>
-          <p className="mt-2 text-xs text-faint">{isLive ? t.liveNote : t.demoNote}</p>
         </form>
       </Dialog>
     </div>

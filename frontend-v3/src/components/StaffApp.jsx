@@ -15,8 +15,8 @@ export default function StaffApp({ t, lang, setLang, user, onLogout, chat }) {
             {t.langSwitch}
           </button>
           <span className="mx-1 hidden items-center gap-2 sm:flex">
-            <Avatar name={user.name} />
-            <span className="text-sm">{user.name}</span>
+            <Avatar name={user.id} />
+            <span className="text-sm">{user.id}</span>
           </span>
           <button onClick={onLogout} aria-label={t.signOut} className="rounded-full p-2 text-sub hover:bg-soft hover:text-ink">
             <LogOut className="h-4 w-4" />

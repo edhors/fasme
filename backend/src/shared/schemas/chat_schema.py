@@ -10,6 +10,7 @@ class Source(BaseModel):
     source_name: str
     page: int | None = None  # 1-based; only formats with pages (PDF)
     chunk_id: str
+    excerpt: str  # the retrieved chunk text
 
 
 class ChatResponse(BaseModel):

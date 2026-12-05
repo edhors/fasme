@@ -1,11 +1,28 @@
 import React from 'react'
-import { MOCK_ANSWER } from '../mock'
 import { Logo, Avatar } from './ui'
 import { MessageSquare } from 'lucide-react'
 
+// Illustration only: sample text for the landing page, not real data.
+const SAMPLE = {
+  en: {
+    text: 'The 2023 Annual Tax Report shows ==a 15% rise in operational efficiency==[1]. Most of the gain came from ==the Project Zenith tax restructuring policy, introduced in Q3==[2].',
+    sources: [
+      { name: 'Annual_Tax_Report_2023.pdf', excerpt: 'Operational efficiency improved 15% year on year, measured against the 2022 baseline across all three business units.' },
+      { name: 'Policy_Changes_Q3.pdf', excerpt: 'Project Zenith consolidates intercompany filings and moves provisional payments to a quarterly schedule, effective Q3.' },
+    ],
+  },
+  ar: {
+    text: 'يُظهر تقرير الضرائب السنوي 2023 ==ارتفاعًا بنسبة 15% في الكفاءة التشغيلية==[1]. جاء معظم هذا الارتفاع من ==سياسة إعادة هيكلة الضرائب «مشروع زينيث» التي بدأ تطبيقها في الربع الثالث==[2].',
+    sources: [
+      { name: 'Annual_Tax_Report_2023.pdf', excerpt: 'تحسنت الكفاءة التشغيلية بنسبة 15% على أساس سنوي، مقارنة بخط الأساس لعام 2022 في وحدات الأعمال الثلاث.' },
+      { name: 'Policy_Changes_Q3.pdf', excerpt: 'يدمج مشروع زينيث الإقرارات بين الشركات ويحوّل الدفعات المبدئية إلى جدول ربع سنوي ابتداءً من الربع الثالث.' },
+    ],
+  },
+}
+
 /* A static preview of the staff view, shown on the landing page. Not interactive. */
 export default function Preview({ t, lang }) {
-  const a = MOCK_ANSWER[lang]
+  const a = SAMPLE[lang]
   const parts = a.text.split(/(==[^=]+==\[\d+\])/g)
   return (
     <div className="grid h-full max-h-[520px] grid-cols-[13rem_1fr] overflow-hidden rounded-[28px] border border-white/70 bg-surface/95 shadow-float backdrop-blur" aria-hidden="true">

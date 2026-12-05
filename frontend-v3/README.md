@@ -2,12 +2,16 @@
 
 Light, airy design based on a reference landing page. Office towers frame the product card.
 
+The UI needs the FastAPI backend (see the root README).
+
 ```bash
 npm install
-npm run dev
+npm run dev     # http://localhost:5173
 ```
 
-Demo data by default. Sign in with `admin@company.ae` (any email starting with "admin") for the admin console,
-or any other email for the staff view. The rule is in `login()` in `src/api.js`; replace it with the backend login.
+Set `VITE_API_URL` in `.env` if the backend is not on `http://localhost:8000`. The backend only
+accepts browser requests from `http://localhost:5173`.
 
-To use the FastAPI backend, copy `.env.example` to `.env` and set `VITE_API_URL` and `VITE_USER_ID`.
+Sign in with a backend user ID and password. Platform admins get the admin console (documents and
+people); everyone else gets the assistant. The sign-in is kept in memory, so reloading the page
+signs you out.

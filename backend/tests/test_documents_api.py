@@ -152,6 +152,7 @@ def test_list_returns_documents_with_chunk_counts_sorted(env):
     spice.allowed = {"a", "b"}
     body = client.get("/documents", headers=USER).json()
     assert [d["doc_id"] for d in body] == ["a", "b"] and all(d["chunks"] > 0 for d in body)
+    assert [d["source_name"] for d in body] == ["leave.txt", "leave.txt"]  # original file name
 
 
 @pytest.mark.req("UC-8", "FR-12")

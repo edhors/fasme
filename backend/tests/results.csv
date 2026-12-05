@@ -77,6 +77,8 @@ tests/test_auth.py::test_password_hashing_roundtrip_and_limits,,passed
 tests/test_auth.py::test_tokens_have_unique_ids_and_the_configured_lifetime,,passed
 tests/test_auth.py::test_user_store_rejects_duplicates_and_ids_spicedb_would_refuse,,passed
 tests/test_auth.py::test_user_store_forgets_expired_revocations,,passed
+tests/test_auth.py::test_me_says_who_the_caller_is[boss-True],FR-1,passed
+tests/test_auth.py::test_me_says_who_the_caller_is[alice-False],FR-1,passed
 tests/test_chat_api.py::test_question_returns_answer,FR-4;Chat-1A,passed
 tests/test_chat_api.py::test_user_id_is_visible_to_retrieval_during_the_request_and_reset_after,FR-1;FR-12,passed
 tests/test_chat_api.py::test_consecutive_users_do_not_leak_identity_into_each_other,FR-12;Sec-1A,passed
@@ -211,6 +213,8 @@ tests/test_permissions_api.py::test_every_permission_route_is_admin_only[/permis
 tests/test_permissions_api.py::test_every_permission_route_is_admin_only[/permissions/clearance-hierarchy-DELETE],FR-19;Sec-2A,passed
 tests/test_permissions_api.py::test_blank_ids_are_rejected[],FR-19;Sec-2A,passed
 tests/test_permissions_api.py::test_blank_ids_are_rejected[   ],FR-19;Sec-2A,passed
+tests/test_permissions_api.py::test_user_memberships_reflect_grants_and_revokes,,passed
+tests/test_permissions_api.py::test_user_memberships_are_admin_only,FR-1,passed
 tests/test_policy_filter.py::test_unauthorized_top_ranked_chunk_is_dropped_and_next_permitted_is_used,FR-13;Sec-3B,passed
 tests/test_policy_filter.py::test_top_k_is_applied_after_filtering_not_before,FR-13,passed
 tests/test_policy_filter.py::test_no_allowed_documents_returns_nothing,FR-11;FR-12,passed
@@ -257,7 +261,9 @@ tests/test_security.py::test_every_non_public_route_requires_a_token[delete-/doc
 tests/test_security.py::test_every_non_public_route_requires_a_token[delete-/permissions/clearance-hierarchy],FR-1;Sec-2A,passed
 tests/test_security.py::test_every_non_public_route_requires_a_token[delete-/permissions/clearance-members],FR-1;Sec-2A,passed
 tests/test_security.py::test_every_non_public_route_requires_a_token[delete-/permissions/role-members],FR-1;Sec-2A,passed
+tests/test_security.py::test_every_non_public_route_requires_a_token[get-/auth/me],FR-1;Sec-2A,passed
 tests/test_security.py::test_every_non_public_route_requires_a_token[get-/documents],FR-1;Sec-2A,passed
+tests/test_security.py::test_every_non_public_route_requires_a_token[get-/permissions/users/{user_id}],FR-1;Sec-2A,passed
 tests/test_security.py::test_every_non_public_route_requires_a_token[get-/users],FR-1;Sec-2A,passed
 tests/test_security.py::test_every_non_public_route_requires_a_token[patch-/users/{user_id}],FR-1;Sec-2A,passed
 tests/test_security.py::test_every_non_public_route_requires_a_token[post-/auth/logout],FR-1;Sec-2A,passed
@@ -272,6 +278,7 @@ tests/test_security.py::test_ordinary_user_cannot_reach_admin_routes[delete-/doc
 tests/test_security.py::test_ordinary_user_cannot_reach_admin_routes[delete-/permissions/clearance-hierarchy],FR-18;Sec-2A,passed
 tests/test_security.py::test_ordinary_user_cannot_reach_admin_routes[delete-/permissions/clearance-members],FR-18;Sec-2A,passed
 tests/test_security.py::test_ordinary_user_cannot_reach_admin_routes[delete-/permissions/role-members],FR-18;Sec-2A,passed
+tests/test_security.py::test_ordinary_user_cannot_reach_admin_routes[get-/permissions/users/{user_id}],FR-18;Sec-2A,passed
 tests/test_security.py::test_ordinary_user_cannot_reach_admin_routes[get-/users],FR-18;Sec-2A,passed
 tests/test_security.py::test_ordinary_user_cannot_reach_admin_routes[patch-/users/{user_id}],FR-18;Sec-2A,passed
 tests/test_security.py::test_ordinary_user_cannot_reach_admin_routes[post-/documents],FR-18;Sec-2A,passed

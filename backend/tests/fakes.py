@@ -10,6 +10,7 @@ from authzed.api.v1 import (
     CheckBulkPermissionsResponseItem,
     CheckPermissionResponse,
     LookupResourcesResponse,
+    RelationshipUpdate,
 )
 from authzed.api.v1.permission_service_pb2 import LookupPermissionship
 
@@ -114,6 +115,27 @@ class FakeSpice:
     def DeleteRelationships(self, request):
         self.delete_requests.append(request)
         return SimpleNamespace()
+
+    def ReadRelationships(self, request):
+        """Replays the recorded writes (touch / delete), then applies the filter."""
+        current = {}
+        for req in self.write_requests:
+            for u in req.updates:
+                r = u.relationship
+                key = (r.resource.object_type, r.resource.object_id, r.relation,
+                       r.subject.object.object_type, r.subject.object.object_id)
+                if u.operation == RelationshipUpdate.Operation.OPERATION_DELETE:
+                    current.pop(key, None)
+                else:
+                    current[key] = r
+        f = request.relationship_filter
+        subject = f.optional_subject_filter
+        return iter([
+            SimpleNamespace(relationship=r)
+            for (rtype, _, relation, stype, sid), r in current.items()
+            if (rtype, relation, stype, sid)
+            == (f.resource_type, f.optional_relation, subject.subject_type, subject.optional_subject_id)
+        ])
 
     def CheckPermission(self, request):
         self.check_requests.append(request)

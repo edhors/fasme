@@ -1,71 +1,94 @@
-import { MOCK_DOCS, MOCK_ANSWER } from './mock'
+const BASE = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '')
 
-const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
-export const isLive = Boolean(BASE)
+// Held in memory only: reloading the page signs the user out.
+let token = null
+let onUnauthorized = () => {}
+export const setOnUnauthorized = (fn) => { onUnauthorized = fn }
 
-// Local calendar date (YYYY-MM-DD). toISOString() is UTC and shows yesterday after midnight in Dubai.
-export const today = () => new Date().toLocaleDateString('en-CA')
-
-const wait = (ms) => new Promise((r) => setTimeout(r, ms))
-
-function headers(extra = {}) {
-  const h = { ...extra }
-  // Placeholder auth: the backend reads X-User-Id until JWT login is added.
-  if (import.meta.env.VITE_USER_ID) h['X-User-Id'] = import.meta.env.VITE_USER_ID
-  return h
+export class ApiError extends Error {
+  constructor(status, detail) {
+    super(detail || `Request failed (${status})`)
+    this.status = status // 0 when the server could not be reached
+    this.detail = detail
+  }
 }
 
-async function request(path, options = {}) {
-  const res = await fetch(`${BASE}${path}`, { ...options, headers: headers(options.headers) })
-  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
+async function request(path, { json, headers = {}, ...options } = {}) {
+  const sent = token
+  if (sent) headers.Authorization = `Bearer ${sent}`
+  if (json !== undefined) {
+    headers['Content-Type'] = 'application/json'
+    options.body = JSON.stringify(json)
+  }
+  let res
+  try {
+    res = await fetch(`${BASE}${path}`, { ...options, headers })
+  } catch {
+    throw new ApiError(0)
+  }
+  if (!res.ok) {
+    const detail = await res.json().then((b) => b.detail).catch(() => null)
+    // Only the current session's token can end the session (not a login attempt or a late reply).
+    if (res.status === 401 && sent && sent === token) {
+      token = null
+      onUnauthorized()
+    }
+    throw new ApiError(res.status, Array.isArray(detail) ? detail.map((d) => d.msg).join('. ') : detail)
+  }
   return res.status === 204 ? null : res.json()
 }
 
-// Login. Demo rule: admin@... opens the admin console, any other email is staff.
-// Replace with the backend login (JWT) and read the role from the server response.
-export async function login(email) {
-  await wait(600)
-  const name = email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-  return { email, name, role: email.toLowerCase().startsWith('admin') ? 'Admin' : 'Staff' }
-}
-
-// Chat. The backend returns { answer } only, so sources are empty in live mode.
-export async function ask(message, lang) {
-  if (!isLive) {
-    await wait(1200)
-    return { text: MOCK_ANSWER[lang].text, sources: MOCK_ANSWER[lang].sources, mockId: true }
+// ---- session ----
+export async function login(userId, password) {
+  const { access_token } = await request('/auth/login', { method: 'POST', json: { user_id: userId, password } })
+  token = access_token
+  try {
+    const me = await request('/auth/me')
+    return { id: me.user_id, isAdmin: me.is_admin }
+  } catch (e) {
+    token = null
+    throw e
   }
-  const data = await request('/chat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message }),
-  })
-  return { text: data.answer, sources: [] }
 }
 
-// Documents. The backend list only has doc_id and chunks.
-export async function listDocuments() {
-  if (!isLive) return MOCK_DOCS
-  const data = await request('/documents')
-  return data.map((d) => ({ id: d.doc_id, name: d.doc_id, dept: '', status: 'Indexed', added: '', chunks: d.chunks }))
+export async function logout() {
+  const done = request('/auth/logout', { method: 'POST' }) // reads the token before it is cleared
+  token = null
+  await done.catch(() => {}) // signed out locally either way; the token also expires on its own
 }
+
+// ---- chat ----
+export const ask = (message) => request('/chat', { method: 'POST', json: { message } })
+
+// ---- documents ----
+const toDoc = (d) => ({ id: d.doc_id, name: d.source_name, chunks: d.chunks })
+
+export const listDocuments = async () => (await request('/documents')).map(toDoc)
 
 export async function uploadDocument({ file, docId, deptRole, projRole, clearance }) {
-  if (!isLive) {
-    await wait(700)
-    return { id: docId, name: file.name, dept: deptRole, status: 'Pending', added: today() }
-  }
   const form = new FormData()
   form.append('file', file)
   form.append('doc_id', docId)
   form.append('viewer_dept_role_id', deptRole)
   form.append('viewer_project_role_id', projRole)
   form.append('required_clearance_id', clearance)
-  const d = await request('/documents', { method: 'POST', body: form })
-  return { id: d.doc_id, name: file.name, dept: deptRole, status: 'Indexed', added: today(), chunks: d.chunks }
+  return toDoc(await request('/documents', { method: 'POST', body: form }))
 }
 
-export async function deleteDocument(id) {
-  if (!isLive) return
-  await request(`/documents/${encodeURIComponent(id)}`, { method: 'DELETE' })
-}
+export const deleteDocument = (id) => request(`/documents/${encodeURIComponent(id)}`, { method: 'DELETE' })
+
+// ---- people ----
+// User ids may contain "/", which the backend expects as a path, so encode each segment.
+const userPath = (id) => id.split('/').map(encodeURIComponent).join('/')
+
+export const listUsers = async () => (await request('/users')).map((u) => ({ id: u.user_id, active: u.is_active }))
+export const createUser = (userId, password) => request('/users', { method: 'POST', json: { user_id: userId, password } })
+export const setUserActive = (id, active) => request(`/users/${userPath(id)}`, { method: 'PATCH', json: { is_active: active } })
+export const getMemberships = (id) => request(`/permissions/users/${userPath(id)}`)
+
+// kind is 'role' or 'clearance'
+export const setMembership = (kind, id, userId, member) =>
+  request(`/permissions/${kind}-members`, {
+    method: member ? 'POST' : 'DELETE',
+    json: [{ [`${kind}_id`]: id, user_id: userId }],
+  })
