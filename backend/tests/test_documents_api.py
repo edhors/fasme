@@ -191,7 +191,7 @@ def test_endpoints_require_a_user(env, method, url):
     assert upload(client, headers={}).status_code == 401
 
 
-# ---- DEF-6 / DEF-2 / DEF-3 (fixed) and DEF-5 (still xfail strict: flips to a failure when fixed, so remove the marker then)
+# ---- DEF-6 / DEF-2 / DEF-3 (fixed), DEF-5 (fixed)
 @pytest.mark.req("FR-19", "FR-12")
 @pytest.mark.parametrize("field", ["viewer_dept_role_id", "viewer_project_role_id", "required_clearance_id"])
 def test_blank_access_ids_are_rejected(env, field):
@@ -229,8 +229,6 @@ def test_listing_hides_documents_the_user_cannot_view(env):
     assert client.get("/documents", headers=auth_headers("bob")).json() == []
 
 
-@pytest.mark.defect("DEF-5")
-@pytest.mark.xfail(strict=True, reason="DEF-5: citation source contains the server temp path (…/upload.txt); original file name is never stored")
 @pytest.mark.req("FR-9", "FR-16", "NFR-7", "Cite-1A")
 def test_citation_shows_original_filename_not_server_path(env):
     from modules.retrieval.chunk_fetcher import PolicyFilterChunkFetcher
@@ -240,3 +238,28 @@ def test_citation_shows_original_filename_not_server_path(env):
     chunk_id = store._collection.rows[0]["metadata"]["chunk_id"]
     out = PolicyFilterChunkFetcher(store).retrieve_chunks([chunk_id])
     assert "Leave Policy 2025" in out and "upload.txt" not in out and "/tmp" not in out
+
+
+@pytest.mark.req("FR-19", "Sec-2A")
+@pytest.mark.parametrize("doc_id", ["has space", "a.b", "*", "x#view@user:eve"])
+def test_ids_spicedb_cannot_store_are_rejected_before_indexing(env, doc_id):
+    client, store, spice = env
+    assert upload(client, form={**FORM, "doc_id": doc_id}).status_code == 422
+    assert store._collection.rows == [] and spice.write_requests == []
+
+
+@pytest.mark.req("FR-14", "Sec-2A")
+@pytest.mark.parametrize("sent,shown", [("../../etc/passwd.txt", "passwd.txt"),
+                                        ("..\\..\\boot.txt", "boot.txt")])
+def test_path_like_file_names_are_reduced_to_the_base_name(env, sent, shown):
+    client, store, _ = env
+    assert upload(client, sent, b"hello").status_code == 201
+    assert store._collection.rows[0]["metadata"]["source_name"] == shown
+
+
+@pytest.mark.req("FR-14", "Ingest-1B")
+@pytest.mark.parametrize("name", ["broken.pdf", "broken.docx", "binary.txt"])
+def test_malformed_files_are_rejected_and_leave_nothing_behind(env, name):
+    client, store, spice = env
+    assert upload(client, name, bytes(range(256)) * 4).status_code == 400
+    assert store._collection.rows == [] and spice.write_requests == []

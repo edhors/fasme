@@ -98,3 +98,23 @@ def test_is_admin_checks_the_platform_admin_permission_freshly():
     req = spice.check_requests[0]
     assert (req.resource.object_type, req.resource.object_id, req.permission) == ("platform", "main", "is_admin")
     assert req.consistency.fully_consistent
+
+
+@pytest.mark.req("FR-11", "FR-12", "FR-20")
+def test_lookup_lists_viewable_documents_with_a_fresh_answer():
+    spice = FakeSpice(allowed={"b", "a"})
+    assert AccessGuard().list_viewable_doc_ids("alice", spice) == ["a", "b"]
+    req = spice.check_requests[0]
+    assert req.consistency.fully_consistent
+    assert (req.resource_object_type, req.permission) == ("document", "view")
+    assert (req.subject.object.object_type, req.subject.object.object_id) == ("user", "alice")
+
+
+@pytest.mark.req("FR-12", "NFR-8")
+def test_lookup_failure_does_not_fail_open():
+    class Down(FakeSpice):
+        def LookupResources(self, request):
+            raise ConnectionError("down")
+
+    with pytest.raises(ConnectionError):
+        AccessGuard().list_viewable_doc_ids("u", Down())

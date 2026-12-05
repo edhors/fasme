@@ -57,6 +57,7 @@ class IngestionIndexer:
         on_exists: OnExists = "error",
         batch_size: int = 100,
         max_chunks: Optional[int] = None,
+        source_name: Optional[str] = None,
     ) -> IngestionResult:
         """Load, chunk, embed and store one file in the vector store.
 
@@ -65,6 +66,7 @@ class IngestionIndexer:
             document untouched, "replace" deletes its chunks before re-indexing.
         batch_size: chunks embedded and written per call to the vector store.
         max_chunks: only index the first N chunks (sampling / dry runs).
+        source_name: file name shown in citations; defaults to the name on disk.
 
         Raises UnsupportedFileTypeError / DocumentLoadError (from the loader)
         before anything is written, and DocumentExistsError per on_exists.
@@ -77,7 +79,9 @@ class IngestionIndexer:
             raise ValueError("max_chunks must be >= 1")
 
         # Load first: an unreadable file must not touch existing data.
-        documents = self._text_chunker.load_file(file_path, doc_id=doc_id)
+        documents = self._text_chunker.load_file(
+            file_path, doc_id=doc_id, source_name=source_name
+        )
         resolved_id = documents[0].metadata["doc_id"]
 
         replaced = False

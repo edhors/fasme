@@ -6,9 +6,10 @@ class PolicyFilter:
         self,
         candidates: list[dict],
         allowed_doc_ids: list[str],
+        top_k: int | None = None,
     ) -> list[str]:
         filtered = self.policy_filter(candidates, allowed_doc_ids)
-        selected = self.sort_and_select_top_k(filtered)
+        selected = self.sort_and_select_top_k(filtered, top_k)
         return self.extract_chunk_ids(selected)
 
     def policy_filter(
@@ -26,7 +27,9 @@ class PolicyFilter:
             if candidate.get("doc_id") in allowed_set
         ]
 
-    def sort_and_select_top_k(self, candidates: list[dict]) -> list[dict]:
+    def sort_and_select_top_k(
+        self, candidates: list[dict], top_k: int | None = None
+    ) -> list[dict]:
         if not candidates:
             return []
 
@@ -35,7 +38,7 @@ class PolicyFilter:
             key=lambda x: float(x.get("score", 0)),
             reverse=False,
         )
-        return sorted_candidates[: self.top_k]
+        return sorted_candidates[: self.top_k if top_k is None else top_k]
 
     def extract_chunk_ids(self, candidates: list[dict]) -> list[str]:
         if not candidates:

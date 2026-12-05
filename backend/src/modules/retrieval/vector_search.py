@@ -11,23 +11,24 @@ class VectorSearch:
     def search(
         self,
         query_embeddings: List[float],
+        allowed_doc_ids: List[str],
+        k: int,
         threshold: float = 1.5,
-        k: Optional[int] = None,
     ) -> List[Dict[str, Any]]:
-        if not query_embeddings:
+        """The k nearest chunks within `threshold`, searching only the allowed documents."""
+        # No allowed documents means no query: an unfiltered search would see everything.
+        if not query_embeddings or not allowed_doc_ids:
             return []
 
         collection = self._vector_store._collection
 
-        collection_count = collection.count()
-        if collection_count == 0:
+        if collection.count() == 0:
             return []
-
-        n_results = k if k is not None else max(collection_count, 10000)
 
         results = collection.query(
             query_embeddings=[query_embeddings],
-            n_results=n_results,
+            n_results=k,
+            where={"doc_id": {"$in": list(allowed_doc_ids)}},
         )
 
         if not results.get("ids") or not results["ids"][0]:

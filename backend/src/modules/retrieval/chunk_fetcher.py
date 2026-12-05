@@ -5,23 +5,28 @@ class PolicyFilterChunkFetcher:
     def __init__(self, vector_store: Chroma):
         self.vector_store = vector_store
 
-    def retrieve_chunks(self, chunks: list[str]) -> str:
-        if not chunks:
-            return ""
-
-        fin_string = ""
+    def retrieve(self, chunks: list[str]) -> tuple[str, list[dict]]:
+        """Return (context text for the LLM, one source record per chunk found)."""
+        blocks, sources = [], []
         for chunk_id in chunks:
             results = self.vector_store._collection.get(where={"chunk_id": chunk_id})
-
-            if not results or not results.get("documents") or len(results["documents"]) == 0:
+            if not results or not results.get("documents"):
                 continue
 
-            if not results.get("metadatas") or len(results["metadatas"]) == 0:
-                fin_string += "Source: {}\n"
-                fin_string += "Content: " + str(results["documents"][0]) + "\n\n"
-                continue
+            metadata = (results.get("metadatas") or [None])[0] or {}
+            doc_id = str(metadata.get("doc_id", ""))
+            name = str(metadata.get("source_name") or doc_id or "unknown")
+            page = metadata.get("page")
+            page = page + 1 if isinstance(page, int) else None
 
-            fin_string += "Source: " + str(results["metadatas"][0]) + "\n"
-            fin_string += "Content: " + str(results["documents"][0]) + "\n\n"
+            label = name if name == doc_id or not doc_id else f"{name} [{doc_id}]"
+            if page is not None:
+                label += f" (page {page})"
+            blocks.append(f"Source: {label}\nContent: {results['documents'][0]}")
+            sources.append(
+                {"doc_id": doc_id, "source_name": name, "page": page, "chunk_id": chunk_id}
+            )
+        return "\n\n".join(blocks).strip(), sources
 
-        return fin_string.strip()
+    def retrieve_chunks(self, chunks: list[str]) -> str:
+        return self.retrieve(chunks)[0]

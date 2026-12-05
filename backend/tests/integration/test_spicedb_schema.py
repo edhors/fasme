@@ -250,3 +250,14 @@ def test_only_granted_users_are_platform_admins(client):
     guard = AccessGuard()
     assert guard.is_admin(admin, client) is True
     assert guard.is_admin(other, client) is False
+
+
+@pytest.mark.req("FR-11", "FR-12", "FR-20", "Sec-2A")
+def test_lookup_lists_only_viewable_documents_and_follows_revocation(world, client):
+    other = World(client)  # a document this user has no access to
+    world.grant_all()
+    guard = AccessGuard()
+    listed = guard.list_viewable_doc_ids(world.user, client)
+    assert world.doc in listed and other.doc not in listed
+    world.revoke("role", world.dept)
+    assert world.doc not in guard.list_viewable_doc_ids(world.user, client)

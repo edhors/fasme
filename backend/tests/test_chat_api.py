@@ -77,8 +77,6 @@ def test_orchestrator_failure_returns_500_not_a_hang_or_leak(env):
     assert current_user_id.get() is None
 
 
-@pytest.mark.defect("DEF-4")
-@pytest.mark.xfail(strict=True, reason="DEF-4: ChatResponse has only `answer`; sources are not returned as structured data")
 @pytest.mark.req("FR-8", "FR-9", "FR-10", "NFR-7", "Cite-1A")
 def test_response_contains_structured_sources(env):
     client, _ = env

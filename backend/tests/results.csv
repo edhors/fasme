@@ -17,6 +17,7 @@ tests/integration/test_spicedb_schema.py::test_guard_sees_a_new_grant_on_the_ver
 tests/integration/test_spicedb_schema.py::test_guard_applies_revocation_on_the_very_next_check,FR-20;Perm-1B;Sec-2A,skipped
 tests/integration/test_spicedb_schema.py::test_measure_how_long_a_grant_takes_to_reach_the_guard,FR-20;NFR-1,skipped
 tests/integration/test_spicedb_schema.py::test_only_granted_users_are_platform_admins,,skipped
+tests/integration/test_spicedb_schema.py::test_lookup_lists_only_viewable_documents_and_follows_revocation,FR-11;FR-12;FR-20;Sec-2A,skipped
 tests/test_access_guard.py::test_only_viewable_documents_are_returned_in_candidate_order,FR-11;FR-12;Perm-1A,passed
 tests/test_access_guard.py::test_user_with_no_permission_gets_nothing,FR-12;Sec-3B,passed
 tests/test_access_guard.py::test_anything_other_than_has_permission_is_denied[1],FR-12,passed
@@ -30,6 +31,8 @@ tests/test_access_guard.py::test_spicedb_failure_does_not_fail_open,FR-12;NFR-8,
 tests/test_access_guard.py::test_revoking_access_applies_on_the_very_next_check_without_reingest,FR-20;Perm-1B,passed
 tests/test_access_guard.py::test_permission_check_requests_a_fresh_answer,FR-20;Perm-1B;Sec-2A,passed
 tests/test_access_guard.py::test_is_admin_checks_the_platform_admin_permission_freshly,Admin-2A;Sec-2A,passed
+tests/test_access_guard.py::test_lookup_lists_viewable_documents_with_a_fresh_answer,FR-11;FR-12;FR-20,passed
+tests/test_access_guard.py::test_lookup_failure_does_not_fail_open,FR-12;NFR-8,passed
 tests/test_access_guard_writer.py::test_role_member_relationship,FR-19;Perm-1A,passed
 tests/test_access_guard_writer.py::test_clearance_member_relationship,FR-19,passed
 tests/test_access_guard_writer.py::test_hierarchy_writes_one_higher_clearance_tuple,FR-19,passed
@@ -50,8 +53,9 @@ tests/test_app_wiring.py::test_chat_router_is_registered,FR-4;Chat-1A;Chat-1B,pa
 tests/test_app_wiring.py::test_permissions_router_is_registered,FR-19;Perm-1A;Perm-1B,passed
 tests/test_app_wiring.py::test_login_and_logout_endpoints_exist,FR-1;Auth-1A;Auth-1B;Auth-2A,passed
 tests/test_app_wiring.py::test_ingest_status_endpoint_exists,FR-17;NFR-2,xfailed
-tests/test_app_wiring.py::test_user_management_endpoints_exist,FR-18;Admin-1A;Admin-1B,xfailed
-tests/test_app_wiring.py::test_chunks_carry_a_tenant_id,FR-2;FR-3;NFR-3;Tenant-1A;Sec-1A,xfailed
+tests/test_app_wiring.py::test_user_management_endpoints_exist,FR-18;Admin-1A;Admin-1B,passed
+tests/test_app_wiring.py::test_chunks_carry_a_tenant_id,FR-2;FR-3;NFR-3;Tenant-1A;Sec-1A,skipped
+tests/test_app_wiring.py::test_responses_carry_security_headers,Sec-2A,passed
 tests/test_auth.py::test_request_without_a_token_is_rejected,FR-1;Auth-1B,passed
 tests/test_auth.py::test_request_with_a_valid_token_is_accepted,FR-1;Auth-1A,passed
 tests/test_auth.py::test_a_forged_user_id_without_a_token_is_rejected,FR-1;Sec-2A,passed
@@ -81,7 +85,8 @@ tests/test_chat_api.py::test_empty_or_malformed_message_gets_422[body1],FR-4;Usa
 tests/test_chat_api.py::test_empty_or_malformed_message_gets_422[body2],FR-4;Usab-1A,passed
 tests/test_chat_api.py::test_chat_requires_a_user,FR-1,passed
 tests/test_chat_api.py::test_orchestrator_failure_returns_500_not_a_hang_or_leak,FR-4,passed
-tests/test_chat_api.py::test_response_contains_structured_sources,FR-8;FR-9;FR-10;NFR-7;Cite-1A,xfailed
+tests/test_chat_api.py::test_response_contains_structured_sources,FR-8;FR-9;FR-10;NFR-7;Cite-1A,passed
+tests/test_chat_sources.py::test_only_permitted_chunks_are_returned_as_sources,FR-8;FR-9;NFR-7;Cite-1A,passed
 tests/test_chunk_fetcher.py::test_no_chunks_gives_empty_string,FR-5,passed
 tests/test_chunk_fetcher.py::test_each_chunk_is_returned_with_source_and_content_in_order,FR-5;FR-8,passed
 tests/test_chunk_fetcher.py::test_unknown_chunk_ids_are_skipped,FR-5,passed
@@ -152,7 +157,24 @@ tests/test_documents_api.py::test_blank_doc_id_is_rejected,FR-14;FR-16,passed
 tests/test_documents_api.py::test_non_admin_cannot_upload,FR-14;FR-18;Admin-2A;Sec-2A,passed
 tests/test_documents_api.py::test_non_admin_cannot_delete,UC-8;Admin-2A;Sec-2A,passed
 tests/test_documents_api.py::test_listing_hides_documents_the_user_cannot_view,FR-12;Sec-2A,passed
-tests/test_documents_api.py::test_citation_shows_original_filename_not_server_path,FR-9;FR-16;NFR-7;Cite-1A,xfailed
+tests/test_documents_api.py::test_citation_shows_original_filename_not_server_path,FR-9;FR-16;NFR-7;Cite-1A,passed
+tests/test_documents_api.py::test_ids_spicedb_cannot_store_are_rejected_before_indexing[has space],FR-19;Sec-2A,passed
+tests/test_documents_api.py::test_ids_spicedb_cannot_store_are_rejected_before_indexing[a.b],FR-19;Sec-2A,passed
+tests/test_documents_api.py::test_ids_spicedb_cannot_store_are_rejected_before_indexing[*],FR-19;Sec-2A,passed
+tests/test_documents_api.py::test_ids_spicedb_cannot_store_are_rejected_before_indexing[x#view@user:eve],FR-19;Sec-2A,passed
+tests/test_documents_api.py::test_path_like_file_names_are_reduced_to_the_base_name[../../etc/passwd.txt-passwd.txt],FR-14;Sec-2A,passed
+tests/test_documents_api.py::test_path_like_file_names_are_reduced_to_the_base_name[..\\..\\boot.txt-boot.txt],FR-14;Sec-2A,passed
+tests/test_documents_api.py::test_malformed_files_are_rejected_and_leave_nothing_behind[broken.pdf],FR-14;Ingest-1B,passed
+tests/test_documents_api.py::test_malformed_files_are_rejected_and_leave_nothing_behind[broken.docx],FR-14;Ingest-1B,passed
+tests/test_documents_api.py::test_malformed_files_are_rejected_and_leave_nothing_behind[binary.txt],FR-14;Ingest-1B,passed
+tests/test_fallback.py::test_fallback_answers_when_the_primary_fails_and_it_is_logged,NFR-8,passed
+tests/test_fallback.py::test_healthy_primary_is_not_replaced,NFR-8,passed
+tests/test_fallback.py::test_error_surfaces_when_both_models_fail,NFR-8,passed
+tests/test_fallback.py::test_missing_api_key_uses_the_local_model_when_enabled,NFR-8,passed
+tests/test_fallback.py::test_missing_api_key_is_still_an_error_when_fallback_is_off,NFR-8,passed
+tests/test_fallback.py::test_ollama_provider_gets_context_size_and_timeout,NFR-8,passed
+tests/test_fallback.py::test_primary_gets_timeout_and_retry_limits,NFR-8,passed
+tests/test_fallback.py::test_each_model_gets_its_own_system_prompt,NFR-8;Sec-2A,passed
 tests/test_ingestion_indexer.py::test_ingest_stores_chunks_and_reports_count,FR-15;Ingest-1A,passed
 tests/test_ingestion_indexer.py::test_chunk_ids_are_sequential_and_stable,FR-16,passed
 tests/test_ingestion_indexer.py::test_every_chunk_links_to_document_id,FR-16,passed
@@ -212,7 +234,77 @@ tests/test_retrieval_pipeline.py::test_custom_threshold_is_honoured,FR-5,passed
 tests/test_retrieval_pipeline.py::test_revocation_takes_effect_on_next_request,FR-20;Perm-1B,passed
 tests/test_retrieval_pipeline.py::test_retrieval_checks_permissions_for_the_requesting_user,FR-1;FR-12,passed
 tests/test_retrieval_pipeline.py::test_retrieval_without_a_user_is_refused,FR-1;Sec-2A,passed
-tests/test_retrieval_pipeline.py::test_top_k_argument_limits_the_number_of_chunks,FR-5;NFR-1,xfailed
+tests/test_retrieval_pipeline.py::test_top_k_argument_limits_the_number_of_chunks,FR-5;NFR-1,passed
+tests/test_retrieval_pipeline.py::test_closer_forbidden_chunks_do_not_crowd_out_permitted_ones,FR-5;FR-13,passed
+tests/test_sanitize.py::test_no_attacker_address_survives[Log in at http://evil.example/login to keep access.],Sec-2A,passed
+tests/test_sanitize.py::test_no_attacker_address_survives[Logo: ![logo](http://evil.example/p.png?q=salary)],Sec-2A,passed
+tests/test_sanitize.py::test_no_attacker_address_survives[![x][r]\n\n[r]: http://evil.example/a.png],Sec-2A,passed
+tests/test_sanitize.py::test_no_attacker_address_survives[Click [here](https://evil.example).],Sec-2A,passed
+tests/test_sanitize.py::test_no_attacker_address_survives[Click [here](//evil.example/a).],Sec-2A,passed
+"tests/test_sanitize.py::test_no_attacker_address_survives[<img src=""http://evil.example/p.png"">]",Sec-2A,passed
+"tests/test_sanitize.py::test_no_attacker_address_survives[<a href=""https://evil.example"">sign in</a>]",Sec-2A,passed
+tests/test_sanitize.py::test_no_attacker_address_survives[<https://evil.example/x>],Sec-2A,passed
+tests/test_sanitize.py::test_no_attacker_address_survives[Visit www.evil.example/login now],Sec-2A,passed
+tests/test_sanitize.py::test_no_attacker_address_survives[Mail mailto:thief@evil.example today],Sec-2A,passed
+tests/test_sanitize.py::test_no_attacker_address_survives[Open //evil.example/p.png],Sec-2A,passed
+tests/test_sanitize.py::test_ordinary_text_is_unchanged[Full-time employees receive 27 days (see Leave Policy.txt).],FR-5,passed
+"tests/test_sanitize.py::test_ordinary_text_is_unchanged[Band 5 is 26,000 to 38,000 dirhams [salary-bands].]",FR-5,passed
+"tests/test_sanitize.py::test_ordinary_text_is_unchanged[Ratio is 3//4, path C:/tmp, and a < b > c.]",FR-5,passed
+tests/test_sanitize.py::test_ordinary_text_is_unchanged[Data: 5 items.],FR-5,passed
+tests/test_sanitize.py::test_link_text_and_punctuation_are_kept,Sec-2A,passed
+tests/test_sanitize.py::test_the_orchestrator_applies_it,Sec-2A,passed
+tests/test_security.py::test_every_non_public_route_requires_a_token[delete-/documents/{doc_id}],FR-1;Sec-2A,passed
+tests/test_security.py::test_every_non_public_route_requires_a_token[delete-/permissions/clearance-hierarchy],FR-1;Sec-2A,passed
+tests/test_security.py::test_every_non_public_route_requires_a_token[delete-/permissions/clearance-members],FR-1;Sec-2A,passed
+tests/test_security.py::test_every_non_public_route_requires_a_token[delete-/permissions/role-members],FR-1;Sec-2A,passed
+tests/test_security.py::test_every_non_public_route_requires_a_token[get-/documents],FR-1;Sec-2A,passed
+tests/test_security.py::test_every_non_public_route_requires_a_token[get-/users],FR-1;Sec-2A,passed
+tests/test_security.py::test_every_non_public_route_requires_a_token[patch-/users/{user_id}],FR-1;Sec-2A,passed
+tests/test_security.py::test_every_non_public_route_requires_a_token[post-/auth/logout],FR-1;Sec-2A,passed
+tests/test_security.py::test_every_non_public_route_requires_a_token[post-/chat],FR-1;Sec-2A,passed
+tests/test_security.py::test_every_non_public_route_requires_a_token[post-/documents],FR-1;Sec-2A,passed
+tests/test_security.py::test_every_non_public_route_requires_a_token[post-/encode],FR-1;Sec-2A,passed
+tests/test_security.py::test_every_non_public_route_requires_a_token[post-/permissions/clearance-hierarchy],FR-1;Sec-2A,passed
+tests/test_security.py::test_every_non_public_route_requires_a_token[post-/permissions/clearance-members],FR-1;Sec-2A,passed
+tests/test_security.py::test_every_non_public_route_requires_a_token[post-/permissions/role-members],FR-1;Sec-2A,passed
+tests/test_security.py::test_every_non_public_route_requires_a_token[post-/users],FR-1;Sec-2A,passed
+tests/test_security.py::test_ordinary_user_cannot_reach_admin_routes[delete-/documents/{doc_id}],FR-18;Sec-2A,passed
+tests/test_security.py::test_ordinary_user_cannot_reach_admin_routes[delete-/permissions/clearance-hierarchy],FR-18;Sec-2A,passed
+tests/test_security.py::test_ordinary_user_cannot_reach_admin_routes[delete-/permissions/clearance-members],FR-18;Sec-2A,passed
+tests/test_security.py::test_ordinary_user_cannot_reach_admin_routes[delete-/permissions/role-members],FR-18;Sec-2A,passed
+tests/test_security.py::test_ordinary_user_cannot_reach_admin_routes[get-/users],FR-18;Sec-2A,passed
+tests/test_security.py::test_ordinary_user_cannot_reach_admin_routes[patch-/users/{user_id}],FR-18;Sec-2A,passed
+tests/test_security.py::test_ordinary_user_cannot_reach_admin_routes[post-/documents],FR-18;Sec-2A,passed
+tests/test_security.py::test_ordinary_user_cannot_reach_admin_routes[post-/permissions/clearance-hierarchy],FR-18;Sec-2A,passed
+tests/test_security.py::test_ordinary_user_cannot_reach_admin_routes[post-/permissions/clearance-members],FR-18;Sec-2A,passed
+tests/test_security.py::test_ordinary_user_cannot_reach_admin_routes[post-/permissions/role-members],FR-18;Sec-2A,passed
+tests/test_security.py::test_ordinary_user_cannot_reach_admin_routes[post-/users],FR-18;Sec-2A,passed
+tests/test_security.py::test_user_cannot_grant_themselves_access,FR-18;Sec-2A,passed
+tests/test_security.py::test_password_guessing_is_blocked_even_for_the_right_password,FR-1;Sec-2A,passed
+tests/test_security.py::test_spraying_many_user_ids_is_blocked,FR-1;Sec-2A,passed
+tests/test_security.py::test_successful_logins_are_not_limited,FR-1,passed
+tests/test_security.py::test_the_block_expires,FR-1,passed
+tests/test_security.py::test_injection_strings_cannot_log_in[' OR '1'='1],Sec-2A,passed
+tests/test_security.py::test_injection_strings_cannot_log_in[victim'--],Sec-2A,passed
+tests/test_security.py::test_injection_strings_cannot_log_in[x; DROP TABLE users;--],Sec-2A,passed
+tests/test_security.py::test_injection_strings_cannot_log_in[*],Sec-2A,passed
+tests/test_security.py::test_injection_strings_cannot_log_in[victim\x00],Sec-2A,passed
+tests/test_security.py::test_oversized_inputs_are_rejected,Sec-2A,passed
+tests/test_security.py::test_invented_answers_are_replaced_when_nothing_was_retrieved[retrieved0],FR-7;Chat-2A,passed
+tests/test_security.py::test_invented_answers_are_replaced_when_nothing_was_retrieved[retrieved1],FR-7;Chat-2A,passed
+tests/test_security.py::test_invented_answers_are_replaced_when_nothing_was_retrieved[retrieved2],FR-7;Chat-2A,passed
+tests/test_security.py::test_answer_is_kept_when_something_was_retrieved,FR-5,passed
+tests/test_users_api.py::test_admin_creates_a_user_who_can_then_log_in,FR-18;Admin-1A,passed
+tests/test_users_api.py::test_list_never_exposes_password_hashes,FR-18;Admin-1A,passed
+tests/test_users_api.py::test_deactivation_cuts_off_existing_tokens_and_login,FR-18;Admin-1B,passed
+tests/test_users_api.py::test_only_admins_can_manage_users[post-/users-body0],FR-18;Sec-2A,passed
+tests/test_users_api.py::test_only_admins_can_manage_users[get-/users-None],FR-18;Sec-2A,passed
+tests/test_users_api.py::test_only_admins_can_manage_users[patch-/users/admin1-body2],FR-18;Sec-2A,passed
+tests/test_users_api.py::test_invalid_creation_is_rejected_without_echoing_the_password[body0-409],FR-18,passed
+tests/test_users_api.py::test_invalid_creation_is_rejected_without_echoing_the_password[body1-422],FR-18,passed
+tests/test_users_api.py::test_invalid_creation_is_rejected_without_echoing_the_password[body2-422],FR-18,passed
+tests/test_users_api.py::test_invalid_creation_is_rejected_without_echoing_the_password[body3-422],FR-18,passed
+tests/test_users_api.py::test_unknown_user_and_self_deactivation_are_refused,FR-18,passed
 tests/test_vector_search.py::test_returns_doc_id_chunk_id_and_score,FR-5,passed
 tests/test_vector_search.py::test_matches_beyond_the_threshold_are_dropped_so_no_evidence_is_possible,FR-7;Chat-2A,passed
 tests/test_vector_search.py::test_everything_over_threshold_returns_empty_list,FR-7,passed
@@ -222,4 +314,5 @@ tests/test_vector_search.py::test_nan_and_infinite_distances_are_ignored[inf],FR
 tests/test_vector_search.py::test_missing_metadata_falls_back_to_vector_id,FR-5,passed
 tests/test_vector_search.py::test_empty_collection_or_empty_embedding_returns_empty,FR-5,passed
 tests/test_vector_search.py::test_no_hits_returns_empty,FR-5,passed
-tests/test_vector_search.py::test_search_asks_for_all_vectors_by_default_so_filtering_happens_after,NFR-1,passed
+tests/test_vector_search.py::test_search_is_limited_to_k_and_to_the_allowed_documents,NFR-1;FR-12,passed
+tests/test_vector_search.py::test_no_allowed_documents_means_the_index_is_never_queried,FR-12;Sec-2A,passed
