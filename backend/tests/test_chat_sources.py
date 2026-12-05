@@ -62,7 +62,8 @@ def test_only_permitted_chunks_are_returned_as_sources(monkeypatch):
     assert r.json() == {
         "answer": "30 days",
         "sources": [
-            {"doc_id": "hr", "source_name": "Leave.pdf", "page": 1, "chunk_id": "hr_0"}
+            {"doc_id": "hr", "source_name": "Leave.pdf", "page": 1, "chunk_id": "hr_0",
+             "excerpt": "Annual leave is 30 days."}
         ],
     }
     assert ot.current_sources.get() is None

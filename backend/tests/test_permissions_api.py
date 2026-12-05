@@ -115,3 +115,23 @@ def test_blank_ids_are_rejected(env, value):
     client, spice = env
     r = client.post("/permissions/role-members", headers=H, json=[{"role_id": value, "user_id": "a"}])
     assert r.status_code == 422 and spice.write_requests == []
+
+
+def test_user_memberships_reflect_grants_and_revokes(env):
+    client, _ = env
+    client.post("/permissions/role-members", headers=H,
+                json=[{"role_id": "hr", "user_id": "a/b"}, {"role_id": "legal", "user_id": "a/b"},
+                      {"role_id": "finance", "user_id": "other"}])
+    client.post("/permissions/clearance-members", headers=H,
+                json=[{"clearance_id": "secret", "user_id": "a/b"}])
+    client.request("DELETE", "/permissions/role-members", headers=H,
+                   json=[{"role_id": "legal", "user_id": "a/b"}])
+    r = client.get("/permissions/users/a/b", headers=H)
+    assert r.status_code == 200 and r.json() == {"roles": ["hr"], "clearances": ["secret"]}
+
+
+@pytest.mark.req("FR-1")
+def test_user_memberships_are_admin_only(env):
+    client, _ = env
+    assert client.get("/permissions/users/alice").status_code == 401
+    assert client.get("/permissions/users/alice", headers=auth_headers("plain")).status_code == 403

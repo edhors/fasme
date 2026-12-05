@@ -13,6 +13,11 @@ class ClearanceMember(BaseModel):
     user_id: ObjectId
 
 
+class Memberships(BaseModel):
+    roles: list[str]
+    clearances: list[str]
+
+
 class ClearanceLink(BaseModel):
     higher_clearance_id: ObjectId
     lower_clearance_id: ObjectId

@@ -24,7 +24,13 @@ class PolicyFilterChunkFetcher:
                 label += f" (page {page})"
             blocks.append(f"Source: {label}\nContent: {results['documents'][0]}")
             sources.append(
-                {"doc_id": doc_id, "source_name": name, "page": page, "chunk_id": chunk_id}
+                {
+                    "doc_id": doc_id,
+                    "source_name": name,
+                    "page": page,
+                    "chunk_id": chunk_id,
+                    "excerpt": results["documents"][0],
+                }
             )
         return "\n\n".join(blocks).strip(), sources
 

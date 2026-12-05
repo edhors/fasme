@@ -19,7 +19,7 @@ from tests.fakes import FakeSpice, FakeVectorStore
 from tests.helpers import auth_headers
 
 PUBLIC = {("get", "/health"), ("post", "/auth/login")}
-ANY_USER = {("post", "/auth/logout"), ("post", "/chat"), ("post", "/encode"), ("get", "/documents")}
+ANY_USER = {("post", "/auth/logout"), ("get", "/auth/me"), ("post", "/chat"), ("post", "/encode"), ("get", "/documents")}
 ROUTES = sorted(
     (method, path) for path, ops in app.openapi()["paths"].items() for method in ops
 )
