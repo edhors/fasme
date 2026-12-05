@@ -45,11 +45,8 @@ FASME_SPICEDB_INTEGRATION=1 pytest tests/integration -v     # takes about 1 minu
 Their xfail markers are non-strict: an XPASS means the suspected defect did not reproduce.
 
 ## Known defects (xfail)
-DEF-1 no real authentication · DEF-2 no admin role checks · DEF-3 document list ignores permissions ·
-DEF-4 no structured sources in chat response · DEF-5 citation leaks server temp path ·
-DEF-6 whitespace-only doc_id / role ids accepted · DEF-7 default config points at a public IP ·
-DEF-8 no revoke endpoint · DEF-9 chat and permissions routers not registered in main.py ·
-DEF-10 no ingest-status or user-management endpoints · DEF-11 no tenant concept · DEF-12 clearance hierarchy written backwards · DEF-13 top_k setting/argument ignored
+Open: DEF-10 no ingest-status or user-management endpoints · DEF-11 no tenant concept
+All other DEF-n items are fixed; their tests remain as regression tests.
 
 ## If collection fails with "Test tried to reach a remote host"
 Some module imports `core.clients`, which connects at import time. The suite blocks non-local

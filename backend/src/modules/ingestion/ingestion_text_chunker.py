@@ -44,8 +44,9 @@ class IngestionTextChunker:
         self,
         file_path: Union[str, Path],
         doc_id: Optional[str] = None,
+        source_name: Optional[str] = None,
     ) -> List[Document]:
-        return self.loader.load(file_path, doc_id=doc_id)
+        return self.loader.load(file_path, doc_id=doc_id, source_name=source_name)
 
     def load_and_split(
         self, source: Union[str, Path], **load_kwargs

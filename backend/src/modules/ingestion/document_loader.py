@@ -42,7 +42,10 @@ class DocumentLoader:
         return frozenset(self._registry)
 
     def load(
-        self, file_path: Union[str, Path], doc_id: Optional[str] = None
+        self,
+        file_path: Union[str, Path],
+        doc_id: Optional[str] = None,
+        source_name: Optional[str] = None,
     ) -> List[Document]:
         path = Path(file_path)
         suffix = path.suffix.lower()
@@ -67,8 +70,11 @@ class DocumentLoader:
             raise DocumentLoadError("No extractable text found in file")
 
         resolved_id = (doc_id if doc_id is not None else path.stem).strip()
+        # What citations show. Never the on-disk path, which may be a server temp file.
+        name = source_name or path.name
         for doc in documents:
             doc.metadata = {} if doc.metadata is None else dict(doc.metadata)
             doc.metadata["doc_id"] = resolved_id
             doc.metadata["source_type"] = suffix.lstrip(".")
+            doc.metadata["source"] = doc.metadata["source_name"] = name
         return documents

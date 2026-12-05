@@ -81,7 +81,8 @@ tests/test_chat_api.py::test_empty_or_malformed_message_gets_422[body1],FR-4;Usa
 tests/test_chat_api.py::test_empty_or_malformed_message_gets_422[body2],FR-4;Usab-1A,passed
 tests/test_chat_api.py::test_chat_requires_a_user,FR-1,passed
 tests/test_chat_api.py::test_orchestrator_failure_returns_500_not_a_hang_or_leak,FR-4,passed
-tests/test_chat_api.py::test_response_contains_structured_sources,FR-8;FR-9;FR-10;NFR-7;Cite-1A,xfailed
+tests/test_chat_api.py::test_response_contains_structured_sources,FR-8;FR-9;FR-10;NFR-7;Cite-1A,passed
+tests/test_chat_sources.py::test_only_permitted_chunks_are_returned_as_sources,FR-8;FR-9;NFR-7;Cite-1A,passed
 tests/test_chunk_fetcher.py::test_no_chunks_gives_empty_string,FR-5,passed
 tests/test_chunk_fetcher.py::test_each_chunk_is_returned_with_source_and_content_in_order,FR-5;FR-8,passed
 tests/test_chunk_fetcher.py::test_unknown_chunk_ids_are_skipped,FR-5,passed
@@ -152,7 +153,11 @@ tests/test_documents_api.py::test_blank_doc_id_is_rejected,FR-14;FR-16,passed
 tests/test_documents_api.py::test_non_admin_cannot_upload,FR-14;FR-18;Admin-2A;Sec-2A,passed
 tests/test_documents_api.py::test_non_admin_cannot_delete,UC-8;Admin-2A;Sec-2A,passed
 tests/test_documents_api.py::test_listing_hides_documents_the_user_cannot_view,FR-12;Sec-2A,passed
-tests/test_documents_api.py::test_citation_shows_original_filename_not_server_path,FR-9;FR-16;NFR-7;Cite-1A,xfailed
+tests/test_documents_api.py::test_citation_shows_original_filename_not_server_path,FR-9;FR-16;NFR-7;Cite-1A,passed
+tests/test_documents_api.py::test_ids_spicedb_cannot_store_are_rejected_before_indexing[has space],FR-19;Sec-2A,passed
+tests/test_documents_api.py::test_ids_spicedb_cannot_store_are_rejected_before_indexing[a.b],FR-19;Sec-2A,passed
+tests/test_documents_api.py::test_ids_spicedb_cannot_store_are_rejected_before_indexing[*],FR-19;Sec-2A,passed
+tests/test_documents_api.py::test_ids_spicedb_cannot_store_are_rejected_before_indexing[x#view@user:eve],FR-19;Sec-2A,passed
 tests/test_ingestion_indexer.py::test_ingest_stores_chunks_and_reports_count,FR-15;Ingest-1A,passed
 tests/test_ingestion_indexer.py::test_chunk_ids_are_sequential_and_stable,FR-16,passed
 tests/test_ingestion_indexer.py::test_every_chunk_links_to_document_id,FR-16,passed
@@ -212,7 +217,7 @@ tests/test_retrieval_pipeline.py::test_custom_threshold_is_honoured,FR-5,passed
 tests/test_retrieval_pipeline.py::test_revocation_takes_effect_on_next_request,FR-20;Perm-1B,passed
 tests/test_retrieval_pipeline.py::test_retrieval_checks_permissions_for_the_requesting_user,FR-1;FR-12,passed
 tests/test_retrieval_pipeline.py::test_retrieval_without_a_user_is_refused,FR-1;Sec-2A,passed
-tests/test_retrieval_pipeline.py::test_top_k_argument_limits_the_number_of_chunks,FR-5;NFR-1,xfailed
+tests/test_retrieval_pipeline.py::test_top_k_argument_limits_the_number_of_chunks,FR-5;NFR-1,passed
 tests/test_vector_search.py::test_returns_doc_id_chunk_id_and_score,FR-5,passed
 tests/test_vector_search.py::test_matches_beyond_the_threshold_are_dropped_so_no_evidence_is_possible,FR-7;Chat-2A,passed
 tests/test_vector_search.py::test_everything_over_threshold_returns_empty_list,FR-7,passed

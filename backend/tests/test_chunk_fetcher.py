@@ -36,4 +36,4 @@ def test_unknown_chunk_ids_are_skipped():
 def test_source_exposes_document_id_and_page():
     s = store_with(("a_0", "text", {"doc_id": "leave-policy", "page": 3}))
     out = PolicyFilterChunkFetcher(s).retrieve_chunks(["a_0"])
-    assert "leave-policy" in out and "3" in out
+    assert "leave-policy" in out and "(page 4)" in out  # stored 0-based, shown 1-based

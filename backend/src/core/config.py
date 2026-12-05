@@ -11,7 +11,7 @@ class ChatSettings(BaseSettings):
     temperature: float = Field(default=0.7, ge=0.0, le=2.0)
 
     system_prompt: str = Field(
-        default="You are the EAKAP AI Assistant. Use the following context to answer the user's question. If the context doesn't contain the answer, say you don't have the answer to that question."
+        default="You are the FASME AI Assistant. Use the following context to answer the user's question. If the context doesn't contain the answer, say you don't have the answer to that question."
     )
     google_api_key: str | None = Field(default=None, validation_alias="GOOGLE_API_KEY")
     zhipuai_api_key: str | None = Field(default=None, validation_alias="ZHIPUAI_API_KEY")

@@ -121,8 +121,6 @@ def test_retrieval_without_a_user_is_refused(monkeypatch):
         ot.retrieve_context.invoke({"query": "x"})
 
 
-@pytest.mark.defect("DEF-13")
-@pytest.mark.xfail(strict=True, reason="DEF-13: retrieve_context computes top_k but never passes it on; PolicyFilter() is built with its own fixed top_k=2, so the top_k argument and CHAT_DEFAULT_TOP_K have no effect")
 @pytest.mark.req("FR-5", "NFR-1")
 def test_top_k_argument_limits_the_number_of_chunks(run):
     rows = [("hr", f"hr_{i}", f"text number {i}") for i in range(3)]

@@ -1,5 +1,5 @@
 import tempfile
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Annotated
 
 from authzed.api.v1 import (
@@ -25,18 +25,24 @@ from modules.permissions.dependencies import (
     require_admin,
 )
 from shared.schemas.document_schema import DocumentOut
-from shared.schemas.types import NonBlankStr
+from shared.schemas.types import ObjectId
 
 router = APIRouter(prefix="/documents", tags=["documents"])
+
+
+def _display_name(filename: str) -> str:
+    """Client file name reduced to a printable base name (it ends up in the LLM prompt)."""
+    base = PureWindowsPath(filename).name  # splits on both / and \\
+    return "".join(c for c in base if c.isprintable())[:200]
 
 
 @router.post("", response_model=DocumentOut, status_code=201)
 def upload_document(
     file: Annotated[UploadFile, File()],
-    doc_id: Annotated[NonBlankStr, Form()],
-    viewer_dept_role_id: Annotated[NonBlankStr, Form()],
-    viewer_project_role_id: Annotated[NonBlankStr, Form()],
-    required_clearance_id: Annotated[NonBlankStr, Form()],
+    doc_id: Annotated[ObjectId, Form()],
+    viewer_dept_role_id: Annotated[ObjectId, Form()],
+    viewer_project_role_id: Annotated[ObjectId, Form()],
+    required_clearance_id: Annotated[ObjectId, Form()],
     _admin_id: str = Depends(require_admin),
     chunker=Depends(get_chunker),
     indexer=Depends(get_indexer),
@@ -60,7 +66,12 @@ def upload_document(
         path = Path(tmp) / f"upload{suffix}"  # client filename is never used as a path
         path.write_bytes(data)
         try:
-            result = indexer.ingest_file(path, doc_id=doc_id, on_exists="error")
+            result = indexer.ingest_file(
+                path,
+                doc_id=doc_id,
+                on_exists="error",
+                source_name=_display_name(file.filename or ""),
+            )
         except UnsupportedFileTypeError as exc:
             raise HTTPException(415, str(exc))
         except DocumentLoadError as exc:

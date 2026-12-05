@@ -5,5 +5,14 @@ class ChatRequest(BaseModel):
     message: str = Field(min_length=1)
 
 
+class Source(BaseModel):
+    doc_id: str
+    source_name: str
+    page: int | None = None  # 1-based; only formats with pages (PDF)
+    chunk_id: str
+
+
 class ChatResponse(BaseModel):
     answer: str
+    # Chunks retrieved for this answer (permission-filtered).
+    sources: list[Source] = Field(default_factory=list)
