@@ -1,4 +1,4 @@
-# FASME frontend v3
+# FASME frontend
 
 Light, airy design based on a reference landing page. Office towers frame the product card.
 

@@ -21,7 +21,7 @@ Interactive API docs: http://localhost:8000/docs
 With the API running:
 
 ```bash
-cd frontend-v3 && npm install && npm run dev   # http://localhost:5173
+cd frontend && npm install && npm run dev   # http://localhost:5173
 ```
 
 ## Users
