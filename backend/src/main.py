@@ -17,6 +17,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.middleware("http")
+async def security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    # Does not affect the frontend, whose requests are governed by CORS above.
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    return response
+
+
 app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(chat_router)

@@ -246,3 +246,20 @@ def test_ids_spicedb_cannot_store_are_rejected_before_indexing(env, doc_id):
     client, store, spice = env
     assert upload(client, form={**FORM, "doc_id": doc_id}).status_code == 422
     assert store._collection.rows == [] and spice.write_requests == []
+
+
+@pytest.mark.req("FR-14", "Sec-2A")
+@pytest.mark.parametrize("sent,shown", [("../../etc/passwd.txt", "passwd.txt"),
+                                        ("..\\..\\boot.txt", "boot.txt")])
+def test_path_like_file_names_are_reduced_to_the_base_name(env, sent, shown):
+    client, store, _ = env
+    assert upload(client, sent, b"hello").status_code == 201
+    assert store._collection.rows[0]["metadata"]["source_name"] == shown
+
+
+@pytest.mark.req("FR-14", "Ingest-1B")
+@pytest.mark.parametrize("name", ["broken.pdf", "broken.docx", "binary.txt"])
+def test_malformed_files_are_rejected_and_leave_nothing_behind(env, name):
+    client, store, spice = env
+    assert upload(client, name, bytes(range(256)) * 4).status_code == 400
+    assert store._collection.rows == [] and spice.write_requests == []

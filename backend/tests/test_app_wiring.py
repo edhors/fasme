@@ -53,3 +53,10 @@ def test_chunks_carry_a_tenant_id(tmp_path):
     p = tmp_path / "a.txt"
     p.write_text("hello")
     assert "tenant_id" in DocumentLoader().load(p, doc_id="a")[0].metadata
+
+
+@pytest.mark.req("Sec-2A")
+def test_responses_carry_security_headers():
+    headers = client.get("/health").headers
+    assert headers["x-content-type-options"] == "nosniff"
+    assert headers["cross-origin-resource-policy"] == "same-origin"

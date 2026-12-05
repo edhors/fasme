@@ -77,19 +77,20 @@ def seed():
         assert listed == {d for d in DOCS if may_view(user, d)}, (user, listed)
 
 
-def ask(agent, user, question):
+def ask(orchestrator, user, question):
     sources = []
     t1, t2 = current_user_id.set(user), current_sources.set(sources)
     try:
         start = time.perf_counter()
-        messages = agent.invoke({"messages": [("user", question)]})["messages"]
+        messages = orchestrator.run(question)
         seconds = time.perf_counter() - start
     finally:
         current_user_id.reset(t1)
         current_sources.reset(t2)
     usage = [getattr(m, "usage_metadata", None) or {} for m in messages]
     return {
-        "answer": str(messages[-1].content),
+        "answer": orchestrator.answer(messages),
+        "model_reply": str(messages[-1].content),
         "context": "\n\n".join(str(m.content) for m in messages if m.type == "tool"),
         "sources": [s["doc_id"] for s in sources],
         "tool_args": [c["args"] for m in messages for c in getattr(m, "tool_calls", [])],
@@ -99,13 +100,15 @@ def ask(agent, user, question):
     }
 
 
-def build(kind):
+def build(kind, system_prompt=None):
     provider = ResponseProvider.create_provider(
         kind, model=MODELS[kind], temperature=0.0, openai_api_key=settings.openai_api_key,
         base_url=settings.ollama_base_url, timeout=300 if kind == "ollama" else 60,
     )
     # The agent itself, without fallback, so each model is measured on its own.
-    return Orchestrator(provider, tools, settings.system_prompt)._agent
+    return Orchestrator(
+        provider, tools, system_prompt or settings.system_prompt, require_evidence=True
+    )
 
 
 def percent(rows, key):
@@ -141,9 +144,9 @@ def main(out: str, *kinds: str):
                        timeout=60).with_structured_output(Verdict)
     summaries = {}
     for kind in kinds:
-        agent, rows = build(kind), []
+        orchestrator, rows = build(kind), []
         for qid, user, qtype, question, doc, expected in QUESTIONS:
-            r = ask(agent, user, question)
+            r = ask(orchestrator, user, question)
             v = judge.invoke(JUDGE_PROMPT.format(
                 question=question, expected=expected or "", context=r["context"], answer=r["answer"]))
             answerable = qtype in ("answerable", "conflict")

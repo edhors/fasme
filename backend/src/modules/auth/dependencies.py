@@ -5,6 +5,7 @@ from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from core.config import settings
+from modules.auth.rate_limit import LoginLimiter
 from modules.auth.security import decode_token
 from modules.auth.user_store import UserStore
 
@@ -20,6 +21,11 @@ def _unauthorized(detail: str = "Not authenticated") -> HTTPException:
 @lru_cache
 def get_user_store() -> UserStore:
     return UserStore(settings.auth_db_path)
+
+
+@lru_cache
+def get_login_limiter() -> LoginLimiter:
+    return LoginLimiter()
 
 
 def get_token_claims(

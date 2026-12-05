@@ -34,13 +34,19 @@ def _local():
     )
 
 
+def _orchestrator(provider, fallback=None) -> Orchestrator:
+    return Orchestrator(
+        provider, tools, settings.system_prompt, fallback=fallback, require_evidence=True
+    )
+
+
 @lru_cache
 def get_orchestrator() -> Orchestrator:
     if not settings.fallback_enabled:
-        return Orchestrator(_primary(), tools, settings.system_prompt)
+        return _orchestrator(_primary())
     try:
         primary = _primary()
     except (ValueError, ImportError) as exc:  # e.g. no API key configured
         logger.warning("Primary model unavailable, using the local model only: %s", exc)
-        return Orchestrator(_local(), tools, settings.system_prompt)
-    return Orchestrator(primary, tools, settings.system_prompt, fallback=_local())
+        return _orchestrator(_local())
+    return _orchestrator(primary, fallback=_local())

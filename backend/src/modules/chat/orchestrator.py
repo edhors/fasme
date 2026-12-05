@@ -21,15 +21,37 @@ def _content_to_str(content):
     return str(content)
 
 
+NO_ANSWER = "I don't have the answer to that question."
+
+
+def _has_evidence(messages) -> bool:
+    return any(
+        getattr(m, "type", None) == "tool"
+        and getattr(m, "status", "success") != "error"
+        and _content_to_str(m.content).strip()
+        for m in messages
+    )
+
+
 class Orchestrator:
-    def __init__(self, provider, tools, system_prompt: str, fallback=None):
+    def __init__(self, provider, tools, system_prompt: str, fallback=None, require_evidence=False):
+        # require_evidence: with nothing retrieved, never pass on what the model made up.
+        self._require_evidence = require_evidence
         middleware = [LoggedModelFallback(fallback)] if fallback is not None else []
         self._agent = create_agent(
             provider, tools, system_prompt=system_prompt, middleware=middleware
         )
 
-    def ask(self, message: str) -> str:
-        result = self._agent.invoke({"messages": [("user", message)]})
-        last_message = result["messages"][-1]
+    def run(self, message: str) -> list:
+        """Every message of one exchange: question, tool calls, tool results, reply."""
+        return self._agent.invoke({"messages": [("user", message)]})["messages"]
+
+    def answer(self, messages: list) -> str:
+        if self._require_evidence and not _has_evidence(messages):
+            return NO_ANSWER
+        last_message = messages[-1]
         content = getattr(last_message, "content", None) or getattr(last_message, "text", None)
         return _content_to_str(content) if content is not None else ""
+
+    def ask(self, message: str) -> str:
+        return self.answer(self.run(message))

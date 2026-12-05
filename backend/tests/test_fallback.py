@@ -60,7 +60,8 @@ def configured(monkeypatch):
 def test_missing_api_key_uses_the_local_model_when_enabled(configured):
     configured.setattr(settings, "fallback_enabled", True)
     configured.setattr(dependencies, "_local", lambda: says("local only"))
-    assert dependencies.get_orchestrator().ask("hi") == "local only"
+    orchestrator = dependencies.get_orchestrator()
+    assert orchestrator.run("hi")[-1].content == "local only"
 
 
 @pytest.mark.req("NFR-8")
