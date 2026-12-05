@@ -161,6 +161,13 @@ tests/test_documents_api.py::test_ids_spicedb_cannot_store_are_rejected_before_i
 tests/test_documents_api.py::test_ids_spicedb_cannot_store_are_rejected_before_indexing[a.b],FR-19;Sec-2A,passed
 tests/test_documents_api.py::test_ids_spicedb_cannot_store_are_rejected_before_indexing[*],FR-19;Sec-2A,passed
 tests/test_documents_api.py::test_ids_spicedb_cannot_store_are_rejected_before_indexing[x#view@user:eve],FR-19;Sec-2A,passed
+tests/test_fallback.py::test_fallback_answers_when_the_primary_fails_and_it_is_logged,NFR-8,passed
+tests/test_fallback.py::test_healthy_primary_is_not_replaced,NFR-8,passed
+tests/test_fallback.py::test_error_surfaces_when_both_models_fail,NFR-8,passed
+tests/test_fallback.py::test_missing_api_key_uses_the_local_model_when_enabled,NFR-8,passed
+tests/test_fallback.py::test_missing_api_key_is_still_an_error_when_fallback_is_off,NFR-8,passed
+tests/test_fallback.py::test_ollama_provider_gets_context_size_and_timeout,NFR-8,passed
+tests/test_fallback.py::test_primary_gets_timeout_and_retry_limits,NFR-8,passed
 tests/test_ingestion_indexer.py::test_ingest_stores_chunks_and_reports_count,FR-15;Ingest-1A,passed
 tests/test_ingestion_indexer.py::test_chunk_ids_are_sequential_and_stable,FR-16,passed
 tests/test_ingestion_indexer.py::test_every_chunk_links_to_document_id,FR-16,passed

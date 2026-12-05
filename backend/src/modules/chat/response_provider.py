@@ -18,12 +18,38 @@ class ResponseProvider:
             return ResponseProvider._create_huggingface(**config)
         elif provider_type == "zhipuai":
             return ResponseProvider._create_zhipuai(**config)
+        elif provider_type == "ollama":
+            return ResponseProvider._create_ollama(**config)
         else:
-            supported = ["google", "openai", "anthropic", "mistral", "huggingface", "zhipuai"]
+            supported = ["google", "openai", "anthropic", "mistral", "huggingface", "zhipuai", "ollama"]
             raise ValueError(
                 f"Unsupported provider type: {provider_type}. "
                 f"Supported types are: {', '.join(supported)}"
             )
+
+    @staticmethod
+    def _limits(config) -> dict:
+        """Request timeout and retry count, if configured."""
+        return {k: config[k] for k in ("timeout", "max_retries") if config.get(k) is not None}
+
+    @staticmethod
+    def _create_ollama(**config) -> BaseChatModel:
+        try:
+            from langchain_ollama import ChatOllama
+        except ImportError:
+            raise ImportError(
+                "langchain-ollama package is required for Ollama chat models. "
+                "Install it with: pip install langchain-ollama"
+            )
+
+        return ChatOllama(
+            model=config.get("model", "qwen2.5:3b"),
+            temperature=config.get("temperature", 0.7),
+            base_url=config.get("base_url"),
+            # Ollama's small default context would silently cut off retrieved text.
+            num_ctx=config.get("num_ctx", 8192),
+            client_kwargs={"timeout": config.get("timeout")},
+        )
 
     @staticmethod
     def _create_google(**config) -> BaseChatModel:
@@ -49,6 +75,7 @@ class ResponseProvider:
             model=model,
             temperature=temperature,
             google_api_key=google_api_key,
+            **ResponseProvider._limits(config),
         )
 
     @staticmethod
@@ -75,6 +102,7 @@ class ResponseProvider:
             model=model,
             temperature=temperature,
             openai_api_key=openai_api_key,
+            **ResponseProvider._limits(config),
         )
 
     @staticmethod
@@ -101,6 +129,7 @@ class ResponseProvider:
             model=model,
             temperature=temperature,
             anthropic_api_key=anthropic_api_key,
+            **ResponseProvider._limits(config),
         )
 
     @staticmethod
@@ -127,6 +156,7 @@ class ResponseProvider:
             model=model,
             temperature=temperature,
             mistral_api_key=mistral_api_key,
+            **ResponseProvider._limits(config),
         )
 
     @staticmethod

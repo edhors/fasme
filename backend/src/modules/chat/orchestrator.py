@@ -1,5 +1,7 @@
 from langchain.agents import create_agent
 
+from modules.chat.fallback import LoggedModelFallback
+
 
 def _content_to_str(content):
     if content is None:
@@ -20,8 +22,11 @@ def _content_to_str(content):
 
 
 class Orchestrator:
-    def __init__(self, provider, tools, system_prompt: str):
-        self._agent = create_agent(provider, tools, system_prompt=system_prompt)
+    def __init__(self, provider, tools, system_prompt: str, fallback=None):
+        middleware = [LoggedModelFallback(fallback)] if fallback is not None else []
+        self._agent = create_agent(
+            provider, tools, system_prompt=system_prompt, middleware=middleware
+        )
 
     def ask(self, message: str) -> str:
         result = self._agent.invoke({"messages": [("user", message)]})
