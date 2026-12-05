@@ -1,0 +1,18 @@
+# Throwaway SpiceDB for load tests: no volume, own names and port, so it never touches
+# the development stack in docs/spicedb.
+name: fasme-loadtest
+services:
+  postgres:
+    image: postgres:15
+    environment: {POSTGRES_DB: spicedb, POSTGRES_USER: spicedb, POSTGRES_PASSWORD: spicedb}
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U spicedb"], interval: 2s, timeout: 5s, retries: 15}
+    tmpfs: [/var/lib/postgresql/data]
+  migrate:
+    image: authzed/spicedb
+    command: datastore migrate head --datastore-engine postgres --datastore-conn-uri postgres://spicedb:spicedb@postgres:5432/spicedb?sslmode=disable
+    depends_on: {postgres: {condition: service_healthy}}
+  spicedb:
+    image: authzed/spicedb
+    command: serve --grpc-preshared-key test --datastore-engine postgres --datastore-conn-uri postgres://spicedb:spicedb@postgres:5432/spicedb?sslmode=disable
+    ports: ["127.0.0.1:50061:50051"]
+    depends_on: {migrate: {condition: service_completed_successfully}}
