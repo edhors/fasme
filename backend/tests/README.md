@@ -30,6 +30,7 @@ pytest --runxfail      # show the real failure behind every known defect
 | test_policy_filter / test_access_guard / test_access_guard_writer | FR-11, FR-12, FR-13, FR-19, FR-20 |
 | test_vector_search / test_chunk_fetcher / test_retrieval_pipeline | FR-5, FR-7, FR-13, Chat-1B, Perm-1A/1B |
 | test_documents_api / test_permissions_api / test_chat_api | HTTP contract, rejection paths, rollback |
+| test_users_api | FR-18, admin-only user management |
 | test_auth / test_app_wiring / test_config / test_response_provider | FR-1, FR-2/3, FR-17, FR-18, NFR-3, Sec-4A |
 
 Tag each test with `@pytest.mark.req("FR-x", "Case-ID")` so it appears in results.csv.
@@ -45,7 +46,8 @@ FASME_SPICEDB_INTEGRATION=1 pytest tests/integration -v     # takes about 1 minu
 Their xfail markers are non-strict: an XPASS means the suspected defect did not reproduce.
 
 ## Known defects (xfail)
-Open: DEF-10 no ingest-status or user-management endpoints · DEF-11 no tenant concept
+Open: DEF-10 no ingest-status endpoint (future work; upload is synchronous)
+Out of scope (skipped): DEF-11 no tenant concept; one organisation per deployment
 All other DEF-n items are fixed; their tests remain as regression tests.
 
 ## If collection fails with "Test tried to reach a remote host"

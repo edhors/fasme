@@ -62,6 +62,13 @@ class UserStore:
             ).fetchone()
         return User(row[0], row[1], bool(row[2])) if row else None
 
+    def list_users(self) -> list[User]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT user_id, password_hash, is_active FROM users ORDER BY user_id"
+            ).fetchall()
+        return [User(r[0], r[1], bool(r[2])) for r in rows]
+
     def set_active(self, user_id: str, active: bool) -> None:
         with self._lock, self._conn:
             self._conn.execute(

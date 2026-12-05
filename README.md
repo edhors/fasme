@@ -16,3 +16,13 @@ cd src && ../.venv/bin/uvicorn main:app --port 8000
 ```
 
 Interactive API docs: http://localhost:8000/docs
+
+## Users
+Create the first user and make them an admin (from `backend/src`):
+
+```bash
+../.venv/bin/python -m modules.auth.create_user <user_id>
+../.venv/bin/python -m modules.permissions.grant_admin <user_id>
+```
+
+Admins then manage accounts through `POST /users`, `GET /users` and `PATCH /users/{user_id}`.
