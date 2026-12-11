@@ -25,6 +25,14 @@ def _content_to_str(content):
 NO_ANSWER = "I don't have the answer to that question."
 
 
+def is_no_answer(answer: str) -> bool:
+    """True if the whole reply is the refusal the system prompt asks for."""
+    def plain(text: str) -> str:
+        return text.replace("\u2019", "'").strip().strip('".').lower()
+
+    return plain(answer) == plain(NO_ANSWER)
+
+
 def _has_evidence(messages) -> bool:
     return any(
         getattr(m, "type", None) == "tool"

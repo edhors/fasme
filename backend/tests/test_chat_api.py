@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from modules.chat.api import router
 from modules.chat.dependencies import get_orchestrator
-from modules.chat.orchestrator_tools import current_user_id
+from modules.chat.orchestrator_tools import current_sources, current_user_id
 from tests.helpers import auth_headers
 
 H = auth_headers("alice")
@@ -81,3 +81,23 @@ def test_orchestrator_failure_returns_500_not_a_hang_or_leak(env):
 def test_response_contains_structured_sources(env):
     client, _ = env
     assert "sources" in client.post("/chat", headers=H, json={"message": "hi"}).json()
+
+
+@pytest.mark.req("FR-8", "Cite-1A")
+@pytest.mark.parametrize("answer,shown", [
+    ("I don't have the answer to that question.", 0),
+    ("I don\u2019t have the answer to that question", 0),
+    ("Annual leave is 30 days.", 1),
+])
+def test_sources_are_dropped_when_there_is_no_answer(env, answer, shown):
+    client, orch = env
+
+    def ask(message):
+        current_sources.get().append(
+            {"doc_id": "d", "source_name": "Pay.pdf", "page": 1, "chunk_id": "d_0", "excerpt": "x"}
+        )
+        return answer
+
+    orch.ask = ask
+    r = client.post("/chat", headers=H, json={"message": "hi"})
+    assert len(r.json()["sources"]) == shown

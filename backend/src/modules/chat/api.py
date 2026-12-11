@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 
 from modules.auth.dependencies import get_current_user_id
 from modules.chat.dependencies import get_orchestrator
-from modules.chat.orchestrator import Orchestrator
+from modules.chat.orchestrator import Orchestrator, is_no_answer
 from modules.chat.orchestrator_tools import current_sources, current_user_id
 from shared.schemas.chat_schema import ChatRequest, ChatResponse
 
@@ -22,7 +22,8 @@ def chat(
     sources_token = current_sources.set(sources)
     try:
         answer = orchestrator.ask(body.message)
-        return ChatResponse(answer=answer, sources=sources)
+        # Passages are collected during the search; without an answer they support nothing.
+        return ChatResponse(answer=answer, sources=[] if is_no_answer(answer) else sources)
     finally:
         current_sources.reset(sources_token)
         current_user_id.reset(token)
