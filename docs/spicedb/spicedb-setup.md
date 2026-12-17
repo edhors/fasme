@@ -2,6 +2,8 @@
 
 This guide sets up SpiceDB with a Postgres datastore on a single host (e.g. a cloud VM) so that migrations run automatically and the server is ready to use.
 
+> **Local development only.** These examples use the preshared key `test` and the database password `spicedb`, and publish SpiceDB on ports 50051 and 8443. Before running on a machine others can reach, use strong secrets, restrict access to trusted addresses and enable TLS.
+
 ## Prerequisites
 
 - Docker
@@ -168,7 +170,7 @@ Compose will start Postgres, wait until it’s healthy, run the migrate containe
 
 If your app runs off the VM, add an **ingress** rule in the VCN security list:
 
-- **Source CIDR:** your client IP or `0.0.0.0/0` (for testing only)
+- **Source CIDR:** your client IP or (never `0.0.0.0/0` with the example key)
 - **IP Protocol:** TCP
 - **Source Port Range:** All
 - **Destination Port Range:** 50051

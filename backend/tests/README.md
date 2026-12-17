@@ -1,7 +1,7 @@
 # FASME backend tests
 
 Fast tests that need **no** Chroma, SpiceDB, embedding model or LLM. Those are replaced by
-in-memory fakes in `tests/fakes.py`, so the suite never touches the shared Oracle server.
+in-memory fakes in `tests/fakes.py`, so the suite never touches a real server.
 
 ## Run
 ```
@@ -12,7 +12,7 @@ pytest -rx             # also list the known defects (xfail) with their reasons
 pytest -k policy       # one area
 pytest --runxfail      # show the real failure behind every known defect
 ```
-`tests/results.csv` is rewritten on every run (test, requirement IDs, outcome) for your traceability table.
+`tests/results.csv` is rewritten on every run (test, requirement IDs, outcome) for requirements traceability.
 
 ## Reading the result
 | Outcome | Meaning |
@@ -37,7 +37,7 @@ Tag each test with `@pytest.mark.req("FR-x", "Case-ID")` so it appears in result
 
 ## Integration tests with real SpiceDB (optional)
 `tests/integration/` checks your real permission schema (dept AND project AND clearance, hierarchy, revoke).
-They are skipped by default. Run them only against the LOCAL throwaway container, never the Oracle server
+They are skipped by default. Run them only against the LOCAL throwaway container, never a shared server
 (they apply the schema, which replaces the whole schema):
 ```
 docker compose -f docs/spicedb/docker-compose.yml up -d
